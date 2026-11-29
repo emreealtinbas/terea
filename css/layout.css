@@ -537,7 +537,7 @@ svg {
     bottom: 0;
     z-index: var(--z-mobile-nav);
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: center;
     height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
     padding: 4px 6px env(safe-area-inset-bottom);
