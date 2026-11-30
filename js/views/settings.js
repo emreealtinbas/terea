@@ -140,6 +140,10 @@ function renderTemplate() {
             <div class="stack-sm" style="gap:4px;">
               <span class="field-label">Arayüz Teması</span>
               <div class="segmented" role="group" aria-label="Tema seçimi">
+                <button type="button" id="settingsThemeRetroBtn" class="segmented-btn" data-theme-choice="retro">
+                  ${icon('sparkles', 14)}
+                  <span>Retro</span>
+                </button>
                 <button type="button" id="settingsThemeDarkBtn" class="segmented-btn" data-theme-choice="dark">
                   ${icon('moon', 14)}
                   <span>Koyu Tema</span>
@@ -671,7 +675,7 @@ function openResetAllModal() {
 
       confirmBtn?.addEventListener('click', () => {
         resetAllData();
-        document.documentElement.dataset.theme = 'dark';
+        document.documentElement.dataset.theme = 'retro';
         showToast('Aktif kasadaki tüm veriler sıfırlandı.', { type: 'info' });
         closeFn();
       });
@@ -745,7 +749,8 @@ function syncSettingsDom(rootEl, ctx) {
     paydayInput.value = String(profile.incomePayday || 1);
   }
 
-  const activeTheme = profile.theme === 'light' ? 'light' : 'dark';
+  const activeTheme = ['retro', 'dark', 'light'].includes(profile.theme) ? profile.theme : 'retro';
+  rootEl.querySelector('#settingsThemeRetroBtn')?.classList.toggle('is-active', activeTheme === 'retro');
   rootEl.querySelector('#settingsThemeDarkBtn')?.classList.toggle('is-active', activeTheme === 'dark');
   rootEl.querySelector('#settingsThemeLightBtn')?.classList.toggle('is-active', activeTheme === 'light');
 
@@ -873,10 +878,10 @@ function bindEvents(rootEl, ctx) {
 
   rootEl.querySelectorAll('[data-theme-choice]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const nextTheme = btn.dataset.themeChoice === 'light' ? 'light' : 'dark';
+      const nextTheme = ['retro', 'dark', 'light'].includes(btn.dataset.themeChoice) ? btn.dataset.themeChoice : 'retro';
       document.documentElement.dataset.theme = nextTheme;
       updateProfile({ theme: nextTheme });
-      showToast(nextTheme === 'light' ? 'Aydınlık tema etkin.' : 'Koyu tema etkin.', { type: 'info' });
+      showToast({ retro: 'Retro pastel tema etkin.', light: 'Aydınlık tema etkin.', dark: 'Koyu tema etkin.' }[nextTheme], { type: 'info' });
     });
   });
 
@@ -966,7 +971,7 @@ function bindEvents(rootEl, ctx) {
       const imported = await importEncryptedSyncToken(token, pass);
       if (tokenEl) tokenEl.value = '';
       if (passEl) passEl.value = '';
-      document.documentElement.dataset.theme = imported.profile?.theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = ['retro', 'dark', 'light'].includes(imported.profile?.theme) ? imported.profile.theme : 'retro';
       showToast(`Veriler çözüldü ve aktarıldı (${imported.transactions.length} işlem).`, { type: 'success' });
     } catch (err) {
       showToast(err?.message || 'Kod çözülemedi.', { type: 'error' });
@@ -1085,7 +1090,7 @@ function bindEvents(rootEl, ctx) {
         showToast(res.error || 'Yedek yüklenemedi.', { type: 'error' });
         return;
       }
-      const nextTheme = getState().profile?.theme === 'light' ? 'light' : 'dark';
+      const nextTheme = ['retro', 'dark', 'light'].includes(getState().profile?.theme) ? getState().profile.theme : 'retro';
       document.documentElement.dataset.theme = nextTheme;
       const sum = res.summary;
       showToast(

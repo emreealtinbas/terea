@@ -1,0 +1,414 @@
+/* ==========================================================================
+   RETRO PASTEL TEMA (varsayılan)
+   Pembe + adaçayı yeşili zemin, magenta vurgu, sıkı büyük grotesk başlıklar,
+   siyah mono etiketler, noktalı ızgara dokusu, kesik çizgili ayraçlar,
+   siyah başlık çubuklu "pencere" kutuları ve pastel bulut hero.
+   ========================================================================== */
+
+[data-theme="retro"] {
+  color-scheme: light;
+
+  --font-display: 'Inter Tight', 'Plus Jakarta Sans', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-label: 'VT323', 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Inter Tight', 'Plus Jakarta Sans', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Palet */
+  --retro-pink: #e68aa1;
+  --retro-pink-pale: #f4c4d1;
+  --retro-sage: #6cbd8b;
+  --retro-sage-deep: #4f9f6f;
+  --retro-magenta: #c656b0;
+  --retro-ink: #2a2426;
+  --retro-paper: #fbf4f2;
+  --retro-paper-2: #f1e3e3;
+  --retro-sky: #8fb3dc;
+  --retro-violet: #9a7ad8;
+
+  /* Yüzeyler */
+  --bg-app: var(--retro-pink);
+  --bg-sidebar: var(--retro-sage);
+  --bg-surface: var(--retro-paper);
+  --bg-surface-2: var(--retro-paper-2);
+  --bg-surface-hover: #ead5d8;
+  --bg-topbar: rgba(230, 138, 161, 0.92);
+  --bg-input: #ffffff;
+  --bg-backdrop: rgba(42, 36, 38, 0.45);
+
+  /* Çizgiler */
+  --border-subtle: rgba(42, 36, 38, 0.22);
+  --border-strong: var(--retro-ink);
+  --border-focus: var(--retro-magenta);
+
+  /* Yazı */
+  --text-primary: var(--retro-ink);
+  --text-secondary: #5a4d52;
+  --text-muted: #7d6d73;
+  --text-inverse: #ffffff;
+
+  /* Vurgular */
+  --accent-primary: var(--retro-magenta);
+  --accent-primary-hover: #b0449b;
+  --accent-primary-soft: rgba(198, 86, 176, 0.14);
+  --accent-primary-border: rgba(198, 86, 176, 0.45);
+
+  --accent-income: #2f8a57;
+  --accent-income-hover: #26754a;
+  --accent-income-soft: rgba(108, 189, 139, 0.28);
+  --accent-income-border: rgba(47, 138, 87, 0.5);
+
+  --accent-expense: #c8344f;
+  --accent-expense-hover: #ad2a42;
+  --accent-expense-soft: rgba(200, 52, 79, 0.12);
+  --accent-expense-border: rgba(200, 52, 79, 0.4);
+
+  --accent-warn: #d9822b;
+  --accent-warn-soft: rgba(217, 130, 43, 0.16);
+  --accent-warn-border: rgba(217, 130, 43, 0.45);
+
+  /* Derinlik: yumuşak gölge yerine sert, kaymış "pencere" gölgesi */
+  --highlight-top: none;
+  --highlight-top-strong: none;
+  --shadow-sm: none;
+  --shadow-card: 4px 4px 0 var(--retro-ink);
+  --shadow-card-hover: 6px 6px 0 var(--retro-ink);
+  --shadow-modal: 8px 8px 0 var(--retro-ink);
+  --shadow-fab: 4px 4px 0 var(--retro-ink);
+  --shadow-tooltip: 3px 3px 0 var(--retro-ink);
+
+  --chart-grid: rgba(42, 36, 38, 0.14);
+  --chart-track: var(--retro-paper-2);
+
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+}
+
+/* ---------- Zemin dokusu ---------- */
+[data-theme="retro"] body {
+  background-color: var(--bg-app);
+  background-image: radial-gradient(rgba(42, 36, 38, 0.16) 1px, transparent 1.2px);
+  background-size: 9px 9px;
+}
+
+/* ---------- Kenar çubuğu ---------- */
+[data-theme="retro"] .sidebar {
+  border-inline-end: 2px solid var(--retro-ink);
+}
+[data-theme="retro"] .brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+[data-theme="retro"] .brand-sub {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 15px;
+  background: var(--retro-ink);
+  color: #fff;
+  padding: 0 6px;
+  width: fit-content;
+}
+[data-theme="retro"] .sidebar .nav-item {
+  color: var(--retro-ink);
+  font-weight: 600;
+}
+[data-theme="retro"] .sidebar .nav-item:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+[data-theme="retro"] .sidebar .nav-item.is-active {
+  background: var(--retro-ink);
+  color: #fff;
+  border-color: var(--retro-ink);
+}
+[data-theme="retro"] .sidebar .nav-item.is-active svg { color: #fff; }
+[data-theme="retro"] .sidebar-footer { border-top: 2px dashed var(--retro-ink); }
+
+/* ---------- Üst çubuk ---------- */
+[data-theme="retro"] .topbar {
+  border-bottom: 2px solid var(--retro-ink);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-theme="retro"] .page-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+[data-theme="retro"] .page-subtitle {
+  font-family: var(--font-label);
+  font-size: 17px;
+  color: var(--retro-ink);
+}
+[data-theme="retro"] .month-switcher,
+[data-theme="retro"] .icon-btn,
+[data-theme="retro"] .sync-pill {
+  border: 2px solid var(--retro-ink);
+  background: var(--retro-paper);
+  border-radius: 0;
+}
+
+/* ---------- Kartlar = pencere kutuları ---------- */
+[data-theme="retro"] .card,
+[data-theme="retro"] .banner-cta {
+  border: 2px solid var(--retro-ink);
+  box-shadow: var(--shadow-card);
+}
+[data-theme="retro"] .card-interactive:hover {
+  transform: translate(-1px, -1px);
+}
+
+/* Kart başlığı: siyah etiket */
+[data-theme="retro"] .card-title {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  background: var(--retro-ink);
+  color: #fff;
+  padding: 1px 8px 2px;
+}
+[data-theme="retro"] .card-subtitle {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* KPI */
+[data-theme="retro"] .kpi-label {
+  font-family: var(--font-label);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--retro-ink);
+}
+[data-theme="retro"] .kpi-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.8vw, 2.25rem);
+  letter-spacing: -0.05em;
+  font-weight: 700;
+}
+
+/* ---------- Butonlar ---------- */
+[data-theme="retro"] .btn {
+  border: 2px solid var(--retro-ink);
+  font-weight: 700;
+}
+[data-theme="retro"] .btn-primary {
+  background: var(--retro-magenta);
+  color: #fff;
+  box-shadow: 3px 3px 0 var(--retro-ink);
+}
+[data-theme="retro"] .btn-primary:hover:not(:disabled) { background: var(--accent-primary-hover); }
+[data-theme="retro"] .btn-secondary { background: var(--retro-paper); box-shadow: 3px 3px 0 var(--retro-ink); }
+[data-theme="retro"] .btn-success { background: var(--retro-sage); color: var(--retro-ink); box-shadow: 3px 3px 0 var(--retro-ink); }
+[data-theme="retro"] .btn-ghost { border-color: transparent; }
+[data-theme="retro"] .btn-ghost:hover { border-color: var(--retro-ink); }
+[data-theme="retro"] .btn-danger { box-shadow: 3px 3px 0 var(--retro-ink); }
+[data-theme="retro"] .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--retro-ink); }
+
+/* ---------- Form ---------- */
+[data-theme="retro"] .input,
+[data-theme="retro"] .select,
+[data-theme="retro"] .textarea,
+[data-theme="retro"] .input-group {
+  border: 2px solid var(--retro-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-theme="retro"] .input-group .input { border: none; }
+[data-theme="retro"] .input-group-addon {
+  font-family: var(--font-label);
+  font-size: 18px;
+  background: var(--retro-ink);
+  color: #fff;
+}
+
+/* ---------- Rozetler = mono etiketler ---------- */
+[data-theme="retro"] .badge {
+  font-family: var(--font-label);
+  font-size: 15px;
+  font-weight: 400;
+  border-radius: 0;
+  letter-spacing: 0.02em;
+}
+[data-theme="retro"] .badge-primary { background: var(--retro-magenta); color: #fff; border-color: var(--retro-magenta); }
+[data-theme="retro"] .badge-income { background: var(--retro-sage); color: var(--retro-ink); border-color: var(--retro-ink); }
+[data-theme="retro"] .badge-warn { background: var(--retro-ink); color: #ffd08a; border-color: var(--retro-ink); }
+[data-theme="retro"] .badge-neutral { background: var(--retro-paper-2); color: var(--retro-ink); border-color: var(--retro-ink); }
+
+/* ---------- İlerleme çubukları: segmentli retro ---------- */
+[data-theme="retro"] .progress-track {
+  height: 14px;
+  border: 2px solid var(--retro-ink);
+  border-radius: 0;
+  background-color: #fff;
+  background-image: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), var(--retro-paper-2) calc(25% - 2px) 25%);
+}
+[data-theme="retro"] .progress-fill { border-radius: 0; background-color: var(--retro-ink); }
+[data-theme="retro"] .progress-fill.is-ok { background-color: var(--retro-ink); }
+[data-theme="retro"] .progress-fill.is-warn { background-color: var(--accent-warn); }
+[data-theme="retro"] .progress-fill.is-danger { background-color: var(--accent-expense); }
+
+/* ---------- Diğer bileşenler ---------- */
+[data-theme="retro"] .segmented { border: 2px solid var(--retro-ink); border-radius: 0; background: var(--retro-paper); }
+[data-theme="retro"] .segmented-btn { border-radius: 0; }
+[data-theme="retro"] .segmented-btn.is-active { background: var(--retro-ink); color: #fff; }
+[data-theme="retro"] .modal-card { border: 2px solid var(--retro-ink); border-radius: 0; }
+[data-theme="retro"] .modal-header { background: var(--retro-ink); }
+[data-theme="retro"] .modal-title { color: #fff; font-family: var(--font-label); font-size: 22px; font-weight: 400; }
+[data-theme="retro"] .modal-header .icon-btn { background: var(--retro-paper); }
+[data-theme="retro"] .toast { border: 2px solid var(--retro-ink); border-radius: 0; box-shadow: 3px 3px 0 var(--retro-ink); }
+[data-theme="retro"] .fab { background: var(--retro-magenta); border: 2px solid var(--retro-ink); border-radius: 0; }
+[data-theme="retro"] .mobile-nav { background: var(--retro-sage); border-top: 2px solid var(--retro-ink); backdrop-filter: none; }
+[data-theme="retro"] .mobile-nav .nav-item { color: var(--retro-ink); border-radius: 0; }
+[data-theme="retro"] .mobile-nav .nav-item.is-active { background: var(--retro-ink); color: #fff; }
+[data-theme="retro"] .tx-icon { border-radius: 0; }
+[data-theme="retro"] .tx-row { border-bottom: 1px dashed var(--border-subtle); }
+
+/* ==========================================================================
+   BÜTÇE PLANI — retro dokunuşlar
+   ========================================================================== */
+
+/* Bulut hero */
+.plan-hero { display: none; }
+[data-theme="retro"] .plan-hero {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--retro-ink);
+  box-shadow: var(--shadow-card);
+  padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 40px) clamp(18px, 3vw, 32px);
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1.3px) 0 0 / 5px 5px,
+    radial-gradient(ellipse 38% 55% at 12% 30%, rgba(214, 92, 186, 0.9), transparent 70%),
+    radial-gradient(ellipse 30% 50% at 85% 20%, rgba(214, 92, 186, 0.75), transparent 70%),
+    radial-gradient(ellipse 45% 60% at 60% 45%, rgba(170, 140, 230, 0.75), transparent 70%),
+    radial-gradient(ellipse 35% 45% at 30% 75%, rgba(240, 190, 220, 0.9), transparent 70%),
+    linear-gradient(180deg, #7fa6d6 0%, #a9b9e6 45%, #f3d6e6 80%, #fbf4f2 100%);
+}
+.plan-hero-window {
+  display: inline-block;
+  border: 2px solid var(--retro-ink);
+  background: #ecebe8;
+  box-shadow: 3px 3px 0 var(--retro-ink);
+  max-width: 100%;
+}
+.plan-hero-window-bar {
+  background: var(--retro-ink);
+  color: #fff;
+  font-family: var(--font-label);
+  font-size: 19px;
+  padding: 0 8px;
+  line-height: 1.4;
+}
+.plan-hero-window-body {
+  font-family: var(--font-label);
+  font-size: 20px;
+  color: var(--retro-ink);
+  padding: 6px 12px 8px;
+  line-height: 1.2;
+}
+.plan-hero-title {
+  margin-top: clamp(16px, 3vw, 28px);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  letter-spacing: -0.06em;
+  line-height: 0.92;
+  color: var(--retro-ink);
+  max-width: 14ch;
+}
+.plan-hero-title em {
+  font-style: normal;
+  color: var(--retro-magenta);
+}
+.plan-hero-leader {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: var(--text-base);
+  color: var(--retro-ink);
+  max-width: 560px;
+}
+.plan-hero-leader .dots {
+  flex: 1;
+  border-bottom: 2px dotted var(--retro-ink);
+  transform: translateY(-4px);
+}
+.plan-hero-cta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Plan bileşenleri */
+[data-theme="retro"] .plan-stack { height: 18px; border: 2px solid var(--retro-ink); border-radius: 0; background: #fff; gap: 0; }
+[data-theme="retro"] .plan-stack > span + span { border-left: 2px solid var(--retro-ink); }
+[data-theme="retro"] .plan-mix-label { font-family: var(--font-label); font-size: 18px; color: var(--retro-ink); font-weight: 400; }
+[data-theme="retro"] .plan-mix-row { border-left: 2px dashed var(--retro-ink); padding-left: 10px; }
+
+[data-theme="retro"] .plan-table th,
+[data-theme="retro"] .plan-table td { border-bottom: 1px dashed rgba(42, 36, 38, 0.35); }
+[data-theme="retro"] .plan-table thead th {
+  font-family: var(--font-label);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--retro-ink);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  border-bottom: 2px solid var(--retro-ink);
+}
+[data-theme="retro"] .plan-table tfoot td { border-top: 2px solid var(--retro-ink); }
+[data-theme="retro"] .plan-group-row td {
+  background: var(--retro-ink);
+  color: #fff;
+  font-family: var(--font-label);
+  font-size: 18px;
+}
+[data-theme="retro"] .plan-group-row td strong { font-weight: 400; color: #fff; }
+[data-theme="retro"] .plan-group-row td .mono { color: #f4c4d1; }
+[data-theme="retro"] .plan-save-row td { background: var(--retro-sage); color: var(--retro-ink); }
+[data-theme="retro"] .plan-group-row.plan-save-row td { font-family: var(--font-sans); font-size: var(--text-sm); }
+[data-theme="retro"] .plan-group-row.plan-save-row td strong { color: var(--retro-ink); font-weight: 700; }
+[data-theme="retro"] .plan-save-row .plan-item-note { color: var(--retro-ink); }
+[data-theme="retro"] .plan-table tr.is-main td { background: var(--retro-pink-pale); }
+[data-theme="retro"] .legend-dot { border-radius: 0; outline: 1.5px solid var(--retro-ink); }
+
+[data-theme="retro"] .plan-week-item { border-left: 2px dashed var(--retro-ink); padding-left: 10px; }
+[data-theme="retro"] .plan-week-name { font-family: var(--font-display); font-size: var(--text-md); letter-spacing: -0.02em; }
+
+[data-theme="retro"] .plan-callout {
+  background: var(--retro-ink);
+  color: #fff;
+  border: 2px solid var(--retro-ink);
+  border-radius: 0;
+}
+[data-theme="retro"] .plan-callout > svg { color: #ffd08a; }
+[data-theme="retro"] .plan-saved-note { border: 2px solid var(--retro-ink); background: var(--retro-sage); border-radius: 0; }
+[data-theme="retro"] .plan-saved-note > svg { color: var(--retro-ink); }
+[data-theme="retro"] .plan-qlist li { background: transparent; border: 2px dashed var(--retro-ink); border-radius: 0; }
+[data-theme="retro"] .plan-save-banner { background: var(--retro-sage); }
+[data-theme="retro"] .plan-banner-title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: -0.035em; }
+[data-theme="retro"] .plan-banner-sub { color: var(--retro-ink); }
+[data-theme="retro"] .plan-target-input { border-bottom: 2px dashed var(--retro-ink); }
+[data-theme="retro"] .plan-badge { font-size: 14px; padding: 0 5px; }
+
+/* Noktalı iç alanlar: karşılaştırma ve senaryo kartları */
+[data-theme="retro"] [data-plan-view] .grid-2 > .card,
+[data-theme="retro"] [data-plan-view] section.card[aria-labelledby="planCompareTitle"] {
+  background-color: var(--retro-paper);
+  background-image: radial-gradient(rgba(42, 36, 38, 0.13) 1px, transparent 1.2px);
+  background-size: 7px 7px;
+}
+[data-theme="retro"] [data-plan-view] .plan-table-wrap { background: var(--retro-paper); }
+
+/* İstek rengi retro'da magenta, ihtiyaç mavi-mor, birikim yeşil */
+[data-theme="retro"] [data-plan-view] { --plan-need: var(--retro-violet); --plan-want: var(--retro-magenta); --plan-save: var(--retro-sage); }
+
+@media (max-width: 720px) {
+  [data-theme="retro"] .card-title { font-size: 19px; }
+  .plan-hero-title { max-width: none; }
+}
