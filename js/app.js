@@ -80,19 +80,26 @@ function parseRouteFromHash() {
   return { route, params };
 }
 
+const THEME_META = {
+  retro: { color: '#E68AA1', next: 'dark', label: 'Retro pastel tema', icon: 'moon' },
+  dark: { color: '#0C0E13', next: 'light', label: 'Koyu tema', icon: 'sun' },
+  light: { color: '#F3F5F8', next: 'retro', label: 'Aydınlık tema', icon: 'sparkles' },
+};
+
 function applyTheme(theme) {
-  const resolved = theme === 'light' ? 'light' : 'dark';
+  const resolved = THEME_META[theme] ? theme : 'retro';
+  const meta = THEME_META[resolved];
   document.documentElement.dataset.theme = resolved;
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', resolved === 'light' ? '#F3F5F8' : '#0C0E13');
+    metaTheme.setAttribute('content', meta.color);
   }
 
   const toggleBtn = document.getElementById('themeToggleBtn');
   if (toggleBtn) {
-    toggleBtn.innerHTML = icon(resolved === 'dark' ? 'sun' : 'moon', 18);
-    const label = resolved === 'dark' ? 'Aydınlık temaya geç' : 'Koyu temaya geç';
+    toggleBtn.innerHTML = icon(meta.icon, 18);
+    const label = `Tema değiştir (sıradaki: ${THEME_META[meta.next].label})`;
     toggleBtn.setAttribute('aria-label', label);
     toggleBtn.setAttribute('title', label);
   }
@@ -294,11 +301,11 @@ function bindGlobalControls() {
 
   // Theme toggle
   document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
-    const currentTheme = getState().profile?.theme === 'light' ? 'light' : 'dark';
-    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    const currentTheme = THEME_META[getState().profile?.theme] ? getState().profile.theme : 'retro';
+    const nextTheme = THEME_META[currentTheme].next;
     applyTheme(nextTheme);
     updateProfile({ theme: nextTheme });
-    showToast(nextTheme === 'light' ? 'Aydınlık tema etkinleştirildi.' : 'Koyu tema etkinleştirildi.', {
+    showToast(`${THEME_META[nextTheme].label} etkinleştirildi.`, {
       type: 'info',
       duration: 2000,
     });
@@ -352,7 +359,7 @@ function bootstrapApp() {
   const initialState = initStorageAndSync();
 
   // 2. Apply persisted theme immediately
-  applyTheme(initialState?.profile?.theme || 'dark');
+  applyTheme(initialState?.profile?.theme || 'retro');
 
   // 3. Determine initial route from URL hash
   const initialLocation = parseRouteFromHash();
@@ -364,7 +371,7 @@ function bootstrapApp() {
 
   // 5. Subscribe to reactive state updates (local mutations, month shifts, remote sync)
   subscribe((nextState) => {
-    applyTheme(nextState?.profile?.theme || 'dark');
+    applyTheme(nextState?.profile?.theme || 'retro');
     scheduleViewRender();
   });
 

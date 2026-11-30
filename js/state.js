@@ -3,7 +3,8 @@
  * Merkezi Reaktif Durum Yönetimi, Migrasyon (v1/v2 -> v3) ve Finans/Terea Seçicileri
  */
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
+export const THEMES = ['retro', 'dark', 'light'];
 
 export const DEFAULT_CATEGORIES = [
   // Expenses — kredi kartı ekstresi analizindeki kategorilerle uyumlu
@@ -184,7 +185,7 @@ export function createDefaultState() {
       monthlyFixedIncome: 32000,
       incomePayday: 1,
       currency: 'TRY',
-      theme: 'dark',
+      theme: 'retro',
     },
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     transactions: [],
@@ -380,7 +381,10 @@ export function normalizeAndMigrateState(raw) {
     currency: typeof rawProfile.currency === 'string' && rawProfile.currency.trim()
       ? rawProfile.currency.trim().toUpperCase()
       : 'TRY',
-    theme: rawProfile.theme === 'light' ? 'light' : 'dark',
+    // v5: varsayılan tema 'retro'. Eski varsayılan 'dark' olan kayıtlar bir kez retro'ya geçer.
+    theme: THEMES.includes(rawProfile.theme)
+      ? (rawProfile.theme === 'dark' && Number(raw.version || 0) < 5 ? 'retro' : rawProfile.theme)
+      : 'retro',
   };
 
   // Categories
@@ -633,7 +637,7 @@ export function updateProfile(partial) {
   if (typeof partial.currency === 'string' && partial.currency.trim()) {
     next.currency = partial.currency.trim().toUpperCase();
   }
-  if (partial.theme === 'dark' || partial.theme === 'light') {
+  if (THEMES.includes(partial.theme)) {
     next.theme = partial.theme;
   }
   state.profile = next;

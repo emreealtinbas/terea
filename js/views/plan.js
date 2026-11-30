@@ -38,9 +38,9 @@ import {
 import { openTransactionModal } from './transactions.js';
 
 const GROUP_META = {
-  need: { label: 'İhtiyaç', color: 'var(--accent-primary)', soft: 'var(--accent-primary-soft)' },
-  want: { label: 'İstek', color: 'var(--accent-warn)', soft: 'var(--accent-warn-soft)' },
-  save: { label: 'Birikim', color: 'var(--accent-income)', soft: 'var(--accent-income-soft)' },
+  need: { label: 'İhtiyaç', color: 'var(--plan-need, var(--accent-primary))' },
+  want: { label: 'İstek', color: 'var(--plan-want, var(--accent-warn))' },
+  save: { label: 'Birikim', color: 'var(--plan-save, var(--accent-income))' },
 };
 
 // ----------------------------------------------------------------------------
@@ -276,6 +276,18 @@ export function renderPlan(rootEl, ctx = {}) {
 
   rootEl.innerHTML = `
     <div class="stack-lg anim-enter" data-plan-view="1">
+
+      <section class="plan-hero" aria-label="Plan özeti">
+        <div class="plan-hero-window">
+          <div class="plan-hero-window-bar">${escapeHtml(plan.title)} · Bütçe Planı</div>
+          <div class="plan-hero-window-body">${calc.save > 0
+            ? `Gelir gelince ilk iş: ${escapeHtml(formatTL(calc.save))} ayır`
+            : 'Plan gelire sığmıyor, bir kalemi kıs'}</div>
+        </div>
+        <h2 class="plan-hero-title">Önce birikim, <em>sonra</em> harcama.</h2>
+        <div class="plan-hero-leader"><span>Birikim</span><span class="dots" aria-hidden="true"></span><strong class="mono">${escapeHtml(formatTL(calc.save))} · %${calc.savePct}</strong></div>
+        <div class="plan-hero-leader"><span>Harcama</span><span class="dots" aria-hidden="true"></span><strong class="mono">${escapeHtml(formatTL(calc.spend))} / ${escapeHtml(formatTL(plan.income))}</strong></div>
+      </section>
 
       ${!plan.imported && !hasAmounts ? `
         <div class="banner-cta">
