@@ -3,18 +3,24 @@
  * Merkezi Reaktif Durum Yönetimi, Migrasyon (v1/v2 -> v3) ve Finans/Terea Seçicileri
  */
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export const DEFAULT_CATEGORIES = [
-  // Expenses
+  // Expenses — kredi kartı ekstresi analizindeki kategorilerle uyumlu
   { id: 'market', name: 'Market', type: 'expense', icon: 'cart', color: '#10B981' },
-  { id: 'yeme_icme', name: 'Yeme-İçme', type: 'expense', icon: 'utensils', color: '#F59E0B' },
-  { id: 'faturalar', name: 'Faturalar & Kira', type: 'expense', icon: 'home', color: '#0EA5E9' },
+  { id: 'kafe_restoran', name: 'Kafe & Restoran', type: 'expense', icon: 'utensils', color: '#F59E0B' },
+  { id: 'yemek_siparisi', name: 'Yemek Siparişi', type: 'expense', icon: 'utensils', color: '#FB923C' },
+  { id: 'tekel_bar', name: 'Tekel / Bar / Pub', type: 'expense', icon: 'flame', color: '#EF4444' },
+  { id: 'faturalar', name: 'Faturalar', type: 'expense', icon: 'home', color: '#0EA5E9' },
   { id: 'ulasim', name: 'Ulaşım', type: 'expense', icon: 'car', color: '#14B8A6' },
-  { id: 'saglik', name: 'Sağlık', type: 'expense', icon: 'heart', color: '#F43F5E' },
-  { id: 'giyim', name: 'Giyim & Kişisel', type: 'expense', icon: 'bag', color: '#EC4899' },
-  { id: 'eglence', name: 'Eğlence & Sosyal', type: 'expense', icon: 'sparkles', color: '#F97316' },
-  { id: 'abonelik', name: 'Abonelikler', type: 'expense', icon: 'repeat', color: '#06B6D4' },
+  { id: 'motosiklet', name: 'Motosiklet', type: 'expense', icon: 'car', color: '#8B5CF6' },
+  { id: 'saglik', name: 'Sağlık & Bakım', type: 'expense', icon: 'heart', color: '#F43F5E' },
+  { id: 'giyim', name: 'Giyim & Online', type: 'expense', icon: 'bag', color: '#EC4899' },
+  { id: 'nikotin', name: 'Nikotin', type: 'expense', icon: 'flame', color: '#A16207' },
+  { id: 'abonelik', name: 'Abonelik & Dijital', type: 'expense', icon: 'repeat', color: '#06B6D4' },
+  { id: 'eglence', name: 'Eğlence', type: 'expense', icon: 'sparkles', color: '#F97316' },
+  { id: 'kisi_pos', name: 'Kişi Adına POS', type: 'expense', icon: 'wallet', color: '#94A3B8' },
+  { id: 'yeme_icme', name: 'Yeme-İçme (eski)', type: 'expense', icon: 'utensils', color: '#D97706' },
   { id: 'egitim', name: 'Eğitim & Teknoloji', type: 'expense', icon: 'laptop', color: '#3B82F6' },
   { id: 'diger_gider', name: 'Diğer Gider', type: 'expense', icon: 'tag', color: '#64748B' },
   // Incomes
@@ -22,6 +28,42 @@ export const DEFAULT_CATEGORIES = [
   { id: 'yatirim', name: 'Yatırım / Faiz', type: 'income', icon: 'trending', color: '#0EA5E9' },
   { id: 'iade', name: 'İade / Hediye', type: 'income', icon: 'gift', color: '#14B8A6' },
 ];
+
+export const PLAN_GROUPS = ['need', 'want'];
+
+/**
+ * Bütçe planı şablonu. Kişisel rakamlar repoda tutulmaz (repo herkese açık);
+ * Bütçe Planı sayfasındaki "Planı içe aktar" ile JSON dosyasından yüklenir
+ * ve yalnızca bu cihazın tarayıcısında saklanır.
+ */
+export function createDefaultPlan() {
+  const item = (id, name, group, categoryIds, extra = {}) => ({
+    id, name, group, amount: 0, baseline: null, categoryIds,
+    weekly: false, estimate: false, oneOff: false, note: '', ...extra,
+  });
+  return {
+    title: 'Aylık Plan',
+    income: 32000,
+    scenarioIncomes: [32000, 38500],
+    targets: { need: 50, want: 30, save: 20 },
+    baselineLabel: 'Geçen ay',
+    items: [
+      item('p_market', 'Market', 'need', ['market'], { weekly: true }),
+      item('p_faturalar', 'Faturalar', 'need', ['faturalar']),
+      item('p_ulasim', 'Ulaşım', 'need', ['ulasim']),
+      item('p_saglik', 'Sağlık & bakım', 'need', ['saglik']),
+      item('p_kafe', 'Kafe & restoran', 'want', ['kafe_restoran', 'yeme_icme'], { weekly: true }),
+      item('p_siparis', 'Yemek siparişi', 'want', ['yemek_siparisi'], { weekly: true }),
+      item('p_bar', 'Tekel / bar', 'want', ['tekel_bar'], { weekly: true }),
+      item('p_abonelik', 'Abonelikler', 'want', ['abonelik']),
+      item('p_eglence', 'Eğlence', 'want', ['eglence']),
+    ],
+    baselineExtras: [],
+    questions: [],
+    savedMonths: {},
+    imported: false,
+  };
+}
 
 const TURKISH_SHORT_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 const VALID_PAYMENT_METHODS = new Set(['card', 'cash', 'transfer']);
@@ -139,7 +181,7 @@ export function createDefaultState() {
   return {
     version: STATE_VERSION,
     profile: {
-      monthlyFixedIncome: 0,
+      monthlyFixedIncome: 32000,
       incomePayday: 1,
       currency: 'TRY',
       theme: 'dark',
@@ -162,6 +204,7 @@ export function createDefaultState() {
       },
       dailyCounts: {},
     },
+    plan: createDefaultPlan(),
     createdAt: now,
     updatedAt: now,
   };
@@ -254,6 +297,75 @@ function normalizeSavingsGoal(rawGoal) {
   };
 }
 
+function normalizePlanItem(raw, idx) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : '';
+  if (!name) return null;
+  const baselineNum = toFiniteNumber(raw.baseline, NaN);
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `p_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    group: PLAN_GROUPS.includes(raw.group) ? raw.group : 'want',
+    amount: toNonNegativeNumber(raw.amount, 0),
+    baseline: Number.isFinite(baselineNum) && baselineNum >= 0 ? baselineNum : null,
+    categoryIds: Array.isArray(raw.categoryIds)
+      ? raw.categoryIds.filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim())
+      : [],
+    weekly: Boolean(raw.weekly),
+    estimate: Boolean(raw.estimate),
+    oneOff: Boolean(raw.oneOff),
+    note: typeof raw.note === 'string' ? raw.note.trim().slice(0, 400) : '',
+  };
+}
+
+export function normalizePlan(raw) {
+  const def = createDefaultPlan();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return def;
+  const seen = new Set();
+  const items = Array.isArray(raw.items)
+    ? raw.items.map(normalizePlanItem).filter((it) => {
+      if (!it || seen.has(it.id)) return false;
+      seen.add(it.id);
+      return true;
+    })
+    : def.items;
+  const rawTargets = raw.targets && typeof raw.targets === 'object' ? raw.targets : {};
+  const targets = {
+    need: toClampedInt(rawTargets.need, 0, 100, def.targets.need),
+    want: toClampedInt(rawTargets.want, 0, 100, def.targets.want),
+    save: toClampedInt(rawTargets.save, 0, 100, def.targets.save),
+  };
+  const scenarioIncomes = Array.isArray(raw.scenarioIncomes)
+    ? raw.scenarioIncomes.map((v) => toNonNegativeNumber(v, NaN)).filter((v) => Number.isFinite(v) && v > 0).slice(0, 4)
+    : def.scenarioIncomes;
+  const baselineExtras = Array.isArray(raw.baselineExtras)
+    ? raw.baselineExtras
+      .filter((e) => e && typeof e === 'object' && typeof e.name === 'string' && e.name.trim())
+      .map((e) => ({ name: e.name.trim().slice(0, 80), amount: toNonNegativeNumber(e.amount, 0), note: typeof e.note === 'string' ? e.note.slice(0, 300) : '' }))
+    : [];
+  const questions = Array.isArray(raw.questions)
+    ? raw.questions.filter((q) => typeof q === 'string' && q.trim()).map((q) => q.trim().slice(0, 300)).slice(0, 20)
+    : [];
+  const savedMonths = {};
+  if (raw.savedMonths && typeof raw.savedMonths === 'object') {
+    for (const [ym, val] of Object.entries(raw.savedMonths)) {
+      if (isValidMonthStr(ym)) savedMonths[ym] = toNonNegativeNumber(val, 0);
+    }
+  }
+  return {
+    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 60) : def.title,
+    income: toNonNegativeNumber(raw.income, def.income),
+    scenarioIncomes: scenarioIncomes.length ? scenarioIncomes : def.scenarioIncomes,
+    targets,
+    baselineLabel: typeof raw.baselineLabel === 'string' && raw.baselineLabel.trim() ? raw.baselineLabel.trim().slice(0, 40) : def.baselineLabel,
+    items,
+    baselineExtras,
+    questions,
+    savedMonths,
+    imported: Boolean(raw.imported),
+  };
+}
+
 export function normalizeAndMigrateState(raw) {
   const def = createDefaultState();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -285,6 +397,15 @@ export function normalizeAndMigrateState(raw) {
     }
     if (validCats.length > 0) {
       categories = validCats;
+    }
+  }
+
+  // v3 -> v4: plan yoksa yeni varsayılan kategorileri (kafe, yemek siparişi, tekel/bar, motosiklet, nikotin...) ekle
+  if (!raw.plan) {
+    const have = new Set(categories.map((c) => c.id));
+    const missing = DEFAULT_CATEGORIES.filter((c) => !have.has(c.id) && c.id !== 'yeme_icme');
+    if (missing.length) {
+      categories = [...categories, ...missing.map((c) => ({ ...c }))];
     }
   }
 
@@ -391,6 +512,7 @@ export function normalizeAndMigrateState(raw) {
     budgets,
     savingsGoals,
     terea,
+    plan: normalizePlan(raw.plan),
     createdAt: toPositiveNumber(raw.createdAt, def.createdAt),
     updatedAt: toPositiveNumber(raw.updatedAt, def.updatedAt),
   };
@@ -815,6 +937,70 @@ export function updateTereaSettings(partial) {
   state.terea.settings = next;
   commit();
   return state.terea.settings;
+}
+
+// ============================================================================
+// BÜTÇE PLANI
+// ============================================================================
+
+export function updatePlan(partial) {
+  if (!partial || typeof partial !== 'object') return state.plan;
+  state.plan = normalizePlan({ ...state.plan, ...partial });
+  commit();
+  return state.plan;
+}
+
+export function updatePlanItem(id, partial) {
+  const items = state.plan.items.map((it) => (it.id === id ? { ...it, ...partial, id } : it));
+  return updatePlan({ items });
+}
+
+export function addPlanItem(item = {}) {
+  const items = [...state.plan.items, {
+    id: generateId('p'),
+    name: item.name || 'Yeni kalem',
+    group: item.group || 'want',
+    amount: item.amount || 0,
+    baseline: null,
+    categoryIds: item.categoryIds || [],
+  }];
+  return updatePlan({ items });
+}
+
+export function deletePlanItem(id) {
+  return updatePlan({ items: state.plan.items.filter((it) => it.id !== id) });
+}
+
+export function setPlanMonthSaved(ym, amount) {
+  const savedMonths = { ...state.plan.savedMonths };
+  if (amount === null || amount === undefined) {
+    delete savedMonths[ym];
+  } else {
+    savedMonths[ym] = toNonNegativeNumber(amount, 0);
+  }
+  return updatePlan({ savedMonths });
+}
+
+export function replacePlan(rawPlan) {
+  state.plan = normalizePlan({ ...rawPlan, savedMonths: { ...state.plan.savedMonths, ...(rawPlan?.savedMonths || {}) } });
+  commit();
+  return state.plan;
+}
+
+/** Plan kalemlerini Hedefler sayfasındaki kategori limitlerine ve sabit gelire yazar. */
+export function applyPlanToBudgets() {
+  const categoryLimits = { ...state.budgets.categoryLimits };
+  let overall = 0;
+  for (const it of state.plan.items) {
+    overall += it.amount;
+    const primary = it.categoryIds[0];
+    if (!primary) continue;
+    if (it.amount > 0) categoryLimits[primary] = it.amount;
+    else delete categoryLimits[primary];
+  }
+  state.budgets = { monthlyOverallLimit: overall, categoryLimits };
+  state.profile = { ...state.profile, monthlyFixedIncome: state.plan.income };
+  commit();
 }
 
 export function resetAllData() {

@@ -14,12 +14,18 @@ import {
 } from './state.js';
 import { formatMonthLabel, icon, showToast } from './ui.js';
 import { renderOverview } from './views/overview.js';
+import { renderPlan } from './views/plan.js';
 import { renderTransactions, openTransactionModal } from './views/transactions.js';
 import { renderGoals } from './views/goals.js';
 import { renderTerea } from './views/terea.js';
 import { renderSettings, updateSettingsSyncIndicator } from './views/settings.js';
 
 const ROUTE_META = {
+  plan: {
+    title: 'Bütçe Planı',
+    subtitle: 'İhtiyaç / istek / birikim, haftalık limitler ve senaryolar',
+    renderer: renderPlan,
+  },
   overview: {
     title: 'Finans Özeti',
     subtitle: 'Gelir, gider ve nakit akışın',
@@ -47,21 +53,21 @@ const ROUTE_META = {
   },
 };
 
-const ROUTE_ORDER = ['overview', 'transactions', 'goals', 'terea', 'settings'];
+const ROUTE_ORDER = ['plan', 'overview', 'transactions', 'goals', 'terea', 'settings'];
 
-let currentRoute = 'overview';
+let currentRoute = 'plan';
 let currentParams = {};
 let renderQueued = false;
 
 function parseRouteFromHash() {
   const rawHash = (window.location.hash || '').replace(/^#/, '').trim();
   if (!rawHash) {
-    return { route: 'overview', params: {} };
+    return { route: 'plan', params: {} };
   }
 
   const [routePart, queryPart] = rawHash.split('?');
   const cleanRoute = routePart.replace(/^\/+/, '');
-  const route = Object.prototype.hasOwnProperty.call(ROUTE_META, cleanRoute) ? cleanRoute : 'overview';
+  const route = Object.prototype.hasOwnProperty.call(ROUTE_META, cleanRoute) ? cleanRoute : 'plan';
   const params = {};
 
   if (queryPart) {
@@ -93,7 +99,7 @@ function applyTheme(theme) {
 }
 
 function updateTopbarMeta() {
-  const meta = ROUTE_META[currentRoute] || ROUTE_META.overview;
+  const meta = ROUTE_META[currentRoute] || ROUTE_META.plan;
   const titleEl = document.getElementById('pageTitle');
   const subtitleEl = document.getElementById('pageSubtitle');
   const monthLabelEl = document.getElementById('monthLabel');
@@ -194,7 +200,7 @@ function renderActiveView({ resetRoot = false } = {}) {
   const viewRoot = document.getElementById('viewRoot');
   if (!viewRoot) return;
 
-  const meta = ROUTE_META[currentRoute] || ROUTE_META.overview;
+  const meta = ROUTE_META[currentRoute] || ROUTE_META.plan;
   if (resetRoot) {
     hideChartTooltipIfVisible();
     viewRoot.innerHTML = '';
@@ -214,7 +220,7 @@ function scheduleViewRender() {
 }
 
 export function navigate(route, params = {}) {
-  const safeRoute = Object.prototype.hasOwnProperty.call(ROUTE_META, route) ? route : 'overview';
+  const safeRoute = Object.prototype.hasOwnProperty.call(ROUTE_META, route) ? route : 'plan';
   const nextParams = params && typeof params === 'object' ? { ...params } : {};
   const routeChanged = safeRoute !== currentRoute;
 
@@ -318,7 +324,7 @@ function bindGlobalControls() {
       return;
     }
 
-    if (evt.key >= '1' && evt.key <= '5') {
+    if (evt.key >= '1' && evt.key <= '6') {
       const idx = Number(evt.key) - 1;
       const route = ROUTE_ORDER[idx];
       if (route) {

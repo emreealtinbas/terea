@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/components.css" />
   <link rel="stylesheet" href="./css/animations.css" />
+  <link rel="stylesheet" href="./css/plan.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -46,7 +47,15 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Bölümler">
-        <button type="button" class="nav-item is-active" data-route="overview" aria-current="page">
+        <button type="button" class="nav-item is-active" data-route="plan" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+          </svg>
+          <span class="truncate">Bütçe Planı</span>
+        </button>
+
+        <button type="button" class="nav-item" data-route="overview">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="9" rx="1.5" />
             <rect x="14" y="3" width="7" height="5" rx="1.5" />
@@ -117,8 +126,8 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-titles">
-            <h1 id="pageTitle" class="page-title truncate">Finans Özeti</h1>
-            <p id="pageSubtitle" class="page-subtitle truncate">Aylık nakit akışı, harcama dengesi ve Terea etkisi</p>
+            <h1 id="pageTitle" class="page-title truncate">Bütçe Planı</h1>
+            <p id="pageSubtitle" class="page-subtitle truncate">İhtiyaç / istek / birikim, haftalık limitler ve senaryolar</p>
           </div>
 
           <div class="topbar-actions">
@@ -164,7 +173,15 @@
 
   <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
   <nav class="mobile-nav" aria-label="Mobil gezinme">
-    <button type="button" class="nav-item is-active" data-route="overview" aria-current="page">
+    <button type="button" class="nav-item is-active" data-route="plan" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+      <path d="M22 12A10 10 0 0 0 12 2v10z" />
+      </svg>
+      <span>Plan</span>
+    </button>
+
+    <button type="button" class="nav-item" data-route="overview">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="3" width="7" height="9" rx="1.5" />
         <rect x="14" y="3" width="7" height="5" rx="1.5" />
