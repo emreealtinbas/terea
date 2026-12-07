@@ -6,7 +6,6 @@
 
 import {
   getState,
-  updateProfile,
   addCategory,
   updateCategory,
   deleteCategory,
@@ -29,7 +28,6 @@ import {
 } from '../storage.js';
 import {
   escapeHtml,
-  formatTL,
   formatMonthLabel,
   icon,
   openModal,
@@ -39,7 +37,6 @@ import {
 } from '../ui.js';
 import {
   exportTransactionsCSV,
-  exportTereaCSV,
   exportFullJSON,
   importBackupJSON,
   openPrintableReport,
@@ -89,94 +86,113 @@ async function copyTextToClipboard(text, successMsg) {
 function renderTemplate() {
   return `
     <div class="stack-lg anim-enter" data-view="settings-root">
-      <!-- ==================== 1. AYLIK SABİT GELİR & PROFİL ==================== -->
-      <section id="settingsIncomeCard" class="card stack-md" aria-label="Aylık Sabit Gelir ve Profil">
+      <!-- ==================== 3. KATEGORİ YÖNETİMİ ==================== -->
+      <section id="settingsCategoriesCard" class="card stack-md" aria-label="Kategori Yönetimi">
         <div class="card-header" style="margin-bottom:0;">
           <div>
-            <h2 class="card-title">Aylık Sabit Gelir &amp; Profil</h2>
-            <p class="card-subtitle">Sabit maaş/gelir tutarın, ödeme günün ve arayüz görünümün</p>
+            <h2 class="card-title">Kategori Yönetimi</h2>
+            <p class="card-subtitle">Harcama ve gelir kategorilerini özelleştir, yeni kategori ekle</p>
           </div>
-          <span class="badge badge-primary">
-            ${icon('wallet', 13)}
-            <span id="settingsIncomeBadge">0 ₺ / ay</span>
-          </span>
+          <button type="button" id="settingsAddCategoryBtn" class="btn btn-primary btn-sm">
+            ${icon('plus', 14)}
+            <span>Yeni Kategori</span>
+          </button>
         </div>
 
-        <form id="settingsIncomeForm" class="stack-md" novalidate>
-          <div class="form-grid">
-            <label class="field">
-              <span class="field-label">Aylık Sabit Gelir (₺)</span>
-              <div class="input-group">
-                <input
-                  type="number"
-                  id="settingsMonthlyIncome"
-                  class="input mono"
-                  min="0"
-                  step="50"
-                  placeholder="Örn: 45000"
-                />
-                <span class="input-group-addon">₺</span>
-              </div>
-            </label>
-
-            <label class="field">
-              <span class="field-label">Maaş / Gelir Günü (1-31)</span>
-              <div class="input-group">
-                <input
-                  type="number"
-                  id="settingsIncomePayday"
-                  class="input mono"
-                  min="1"
-                  max="31"
-                  step="1"
-                  placeholder="1"
-                />
-                <span class="input-group-addon">. Gün</span>
-              </div>
-            </label>
-          </div>
-
-          <div class="row-between wrap" style="gap:12px;">
-            <div class="stack-sm" style="gap:4px;">
-              <span class="field-label">Arayüz Teması</span>
-              <div class="segmented" role="group" aria-label="Tema seçimi">
-                <button type="button" id="settingsThemeRetroBtn" class="segmented-btn" data-theme-choice="retro">
-                  ${icon('sparkles', 14)}
-                  <span>Retro</span>
-                </button>
-                <button type="button" id="settingsThemeDarkBtn" class="segmented-btn" data-theme-choice="dark">
-                  ${icon('moon', 14)}
-                  <span>Koyu Tema</span>
-                </button>
-                <button type="button" id="settingsThemeLightBtn" class="segmented-btn" data-theme-choice="light">
-                  ${icon('sun', 14)}
-                  <span>Aydınlık Tema</span>
-                </button>
-              </div>
+        <div class="grid-2">
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="field-label" style="text-transform:uppercase;letter-spacing:0.04em;">Gider Kategorileri</span>
+              <span id="settingsExpenseCatCount" class="badge badge-expense mono">0</span>
             </div>
-
-            <button type="submit" class="btn btn-primary">
-              ${icon('check', 15)}
-              <span>Gelir &amp; Profili Kaydet</span>
-            </button>
+            <div id="settingsExpenseCategories" class="stack-sm"></div>
           </div>
-        </form>
+
+          <div class="stack-sm">
+            <div class="row-between">
+              <span class="field-label" style="text-transform:uppercase;letter-spacing:0.04em;">Gelir Kategorileri</span>
+              <span id="settingsIncomeCatCount" class="badge badge-income mono">0</span>
+            </div>
+            <div id="settingsIncomeCategories" class="stack-sm"></div>
+          </div>
+        </div>
       </section>
 
-      <!-- ==================== 2. SENKRONİZASYON & ANAHTARLI KASA ==================== -->
-      <section id="settingsSyncCard" class="card stack-lg" aria-label="Senkronizasyon ve Anahtarlı Kasa">
+      <!-- ==================== 4. VERİ DIŞA / İÇE AKTARMA & YEDEKLEME ==================== -->
+      <section id="settingsExportCard" class="card stack-md" aria-label="Veri Dışa ve İçe Aktarma">
         <div class="card-header" style="margin-bottom:0;">
           <div>
-            <h2 class="card-title">Senkronizasyon &amp; Anahtar ile Yerel Kayıt</h2>
+            <h2 class="card-title">Veri Dışa / İçe Aktarma &amp; Yedekleme</h2>
+            <p class="card-subtitle">Türkçe Excel uyumlu CSV dosyaları, yazdırılabilir PDF özet ve JSON tam yedekleme</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <button type="button" id="expMonthCsvBtn" class="btn btn-secondary" style="justify-content:flex-start;">
+            ${icon('download', 16)}
+            <span id="expMonthCsvLabel" class="truncate">Harcamalar CSV (Seçili Ay)</span>
+          </button>
+
+          <button type="button" id="expAllCsvBtn" class="btn btn-secondary" style="justify-content:flex-start;">
+            ${icon('download', 16)}
+            <span class="truncate">Tüm Harcamalar CSV</span>
+          </button>
+
+          <button type="button" id="expPrintReportBtn" class="btn btn-secondary" style="justify-content:flex-start;">
+            ${icon('print', 16)}
+            <span class="truncate">Aylık Rapor Yazdır / PDF</span>
+          </button>
+
+          <button type="button" id="expFullJsonBtn" class="btn btn-secondary" style="justify-content:flex-start;">
+            ${icon('download', 16)}
+            <span class="truncate">Tam Yedek İndir (JSON)</span>
+          </button>
+
+          <button type="button" id="impJsonBtn" class="btn btn-secondary" style="justify-content:flex-start;">
+            ${icon('upload', 16)}
+            <span class="truncate">Yedek Yükle (JSON)</span>
+          </button>
+          <input type="file" id="impJsonFileInput" accept=".json,application/json" class="hidden" />
+        </div>
+
+        <!-- Tehlikeli Bölge -->
+        <div
+          class="row-between wrap"
+          style="
+            margin-top:var(--space-2);
+            padding:var(--space-4);
+            border-radius:var(--radius-md);
+            background-color:var(--accent-expense-soft);
+            border:1px solid var(--accent-expense-border);
+            gap:12px;
+          "
+        >
+          <div class="stack-sm" style="gap:2px;">
+            <strong style="font-size:14px;color:var(--accent-expense);">Tehlikeli Bölge</strong>
+            <span style="font-size:12px;color:var(--text-secondary);">
+              Bu cihazdaki tüm işlemler, bütçe, hedefler ve gelir silinir.
+            </span>
+          </div>
+          <button type="button" id="settingsResetAllBtn" class="btn btn-danger btn-sm">
+            ${icon('trash', 14)}
+            <span>Tüm Verileri Sıfırla</span>
+          </button>
+        </div>
+      </section>
+      <!-- ==================== 2. SENKRONİZASYON & ANAHTARLI KASA ==================== -->
+      <details id="settingsSyncCard" class="card stack-lg settings-advanced" aria-label="Gelişmiş: cihazlar arası aktarım">
+        <summary class="card-header" style="margin-bottom:0;cursor:pointer;">
+          <div>
+            <h2 class="card-title">Gelişmiş: cihazlar arası aktarım</h2>
             <p class="card-subtitle">
-              Anahtar ile farklı yerel kasalar aç, şifreli kod ile cihazlar arası aktar veya Firebase buluta bağla
+              Ayrı kasalar, şifreli aktarım kodu ve Firebase bulut eşitleme. Çoğu kullanım için gerekmez.
             </p>
           </div>
           <div id="settingsCloudPill" class="sync-pill">
             <span id="settingsCloudDot" class="sync-dot"></span>
             <span id="settingsCloudStatusText">Yerel Mod</span>
           </div>
-        </div>
+        </summary>
 
         <!-- 2A. Anahtar ile Yerel Kasa -->
         <div class="stack-md" style="padding:var(--space-4);border-radius:var(--radius-md);background-color:var(--bg-surface-2);border:1px solid var(--border-subtle);">
@@ -231,7 +247,7 @@ function renderTemplate() {
           </div>
 
           <p style="font-size:12px;color:var(--text-secondary);line-height:1.5;">
-            Hiçbir sunucuya ihtiyaç duymadan tüm finans ve Terea verilerini belirlediğin parola ile şifreleyip telefon, tablet veya başka tarayıcıya aktar.
+            Hiçbir sunucuya ihtiyaç duymadan tüm verilerini belirlediğin parola ile şifreleyip telefon, tablet veya başka tarayıcıya aktar.
           </p>
 
           <div class="grid-2">
@@ -363,106 +379,8 @@ function renderTemplate() {
             </button>
           </div>
         </div>
-      </section>
+      </details>
 
-      <!-- ==================== 3. KATEGORİ YÖNETİMİ ==================== -->
-      <section id="settingsCategoriesCard" class="card stack-md" aria-label="Kategori Yönetimi">
-        <div class="card-header" style="margin-bottom:0;">
-          <div>
-            <h2 class="card-title">Kategori Yönetimi</h2>
-            <p class="card-subtitle">Harcama ve gelir kategorilerini özelleştir, yeni kategori ekle</p>
-          </div>
-          <button type="button" id="settingsAddCategoryBtn" class="btn btn-primary btn-sm">
-            ${icon('plus', 14)}
-            <span>Yeni Kategori</span>
-          </button>
-        </div>
-
-        <div class="grid-2">
-          <div class="stack-sm">
-            <div class="row-between">
-              <span class="field-label" style="text-transform:uppercase;letter-spacing:0.04em;">Gider Kategorileri</span>
-              <span id="settingsExpenseCatCount" class="badge badge-expense mono">0</span>
-            </div>
-            <div id="settingsExpenseCategories" class="stack-sm"></div>
-          </div>
-
-          <div class="stack-sm">
-            <div class="row-between">
-              <span class="field-label" style="text-transform:uppercase;letter-spacing:0.04em;">Gelir Kategorileri</span>
-              <span id="settingsIncomeCatCount" class="badge badge-income mono">0</span>
-            </div>
-            <div id="settingsIncomeCategories" class="stack-sm"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 4. VERİ DIŞA / İÇE AKTARMA & YEDEKLEME ==================== -->
-      <section id="settingsExportCard" class="card stack-md" aria-label="Veri Dışa ve İçe Aktarma">
-        <div class="card-header" style="margin-bottom:0;">
-          <div>
-            <h2 class="card-title">Veri Dışa / İçe Aktarma &amp; Yedekleme</h2>
-            <p class="card-subtitle">Türkçe Excel uyumlu CSV dosyaları, yazdırılabilir PDF özet ve JSON tam yedekleme</p>
-          </div>
-        </div>
-
-        <div class="grid-3">
-          <button type="button" id="expMonthCsvBtn" class="btn btn-secondary" style="justify-content:flex-start;">
-            ${icon('download', 16)}
-            <span id="expMonthCsvLabel" class="truncate">Harcamalar CSV (Seçili Ay)</span>
-          </button>
-
-          <button type="button" id="expAllCsvBtn" class="btn btn-secondary" style="justify-content:flex-start;">
-            ${icon('download', 16)}
-            <span class="truncate">Tüm Harcamalar CSV</span>
-          </button>
-
-          <button type="button" id="expTereaCsvBtn" class="btn btn-secondary" style="justify-content:flex-start;">
-            ${icon('flame', 16)}
-            <span class="truncate">Terea Kayıtları CSV</span>
-          </button>
-
-          <button type="button" id="expPrintReportBtn" class="btn btn-secondary" style="justify-content:flex-start;">
-            ${icon('print', 16)}
-            <span class="truncate">Aylık Rapor Yazdır / PDF</span>
-          </button>
-
-          <button type="button" id="expFullJsonBtn" class="btn btn-secondary" style="justify-content:flex-start;">
-            ${icon('download', 16)}
-            <span class="truncate">Tam Yedek İndir (JSON)</span>
-          </button>
-
-          <button type="button" id="impJsonBtn" class="btn btn-secondary" style="justify-content:flex-start;">
-            ${icon('upload', 16)}
-            <span class="truncate">Yedek Yükle (JSON)</span>
-          </button>
-          <input type="file" id="impJsonFileInput" accept=".json,application/json" class="hidden" />
-        </div>
-
-        <!-- Tehlikeli Bölge -->
-        <div
-          class="row-between wrap"
-          style="
-            margin-top:var(--space-2);
-            padding:var(--space-4);
-            border-radius:var(--radius-md);
-            background-color:var(--accent-expense-soft);
-            border:1px solid var(--accent-expense-border);
-            gap:12px;
-          "
-        >
-          <div class="stack-sm" style="gap:2px;">
-            <strong style="font-size:14px;color:var(--accent-expense);">Tehlikeli Bölge</strong>
-            <span style="font-size:12px;color:var(--text-secondary);">
-              Aktif yerel kasadaki tüm işlemler, hedefler, sabit gelir ve Terea geçmişi sıfırlanır.
-            </span>
-          </div>
-          <button type="button" id="settingsResetAllBtn" class="btn btn-danger btn-sm">
-            ${icon('trash', 14)}
-            <span>Tüm Verileri Sıfırla</span>
-          </button>
-        </div>
-      </section>
     </div>
   `;
 }
@@ -644,7 +562,7 @@ function openResetAllModal() {
         <div class="insight-item" style="border-color:var(--accent-expense-border);background-color:var(--accent-expense-soft);">
           <span class="insight-dot is-danger"></span>
           <div style="color:var(--text-primary);font-size:13px;">
-            Bu işlem aktif yerel kasadaki (<strong>${escapeHtml(getActiveLocalKey())}</strong>) tüm harcamaları, gelirleri, hedefleri ve Terea kayıtlarını kalıcı olarak temizler.
+            Bu işlem aktif yerel kasadaki (<strong>${escapeHtml(getActiveLocalKey())}</strong>) tüm harcamaları, gelirleri, bütçeyi ve hedefleri kalıcı olarak temizler.
           </div>
         </div>
 
@@ -729,30 +647,9 @@ function renderCategoryListHtml(items) {
 
 function syncSettingsDom(rootEl, ctx) {
   const state = getState();
-  const profile = state.profile || {};
   const syncInfo = getSyncInfo();
   const activeKey = getActiveLocalKey();
   const localKeys = listLocalKeys();
-
-  // 1. Income & Profile
-  const incomeBadge = rootEl.querySelector('#settingsIncomeBadge');
-  if (incomeBadge) {
-    incomeBadge.textContent = `${formatTL(profile.monthlyFixedIncome || 0)} / ay`;
-  }
-
-  const incomeInput = rootEl.querySelector('#settingsMonthlyIncome');
-  if (incomeInput && document.activeElement !== incomeInput) {
-    incomeInput.value = String(profile.monthlyFixedIncome || 0);
-  }
-  const paydayInput = rootEl.querySelector('#settingsIncomePayday');
-  if (paydayInput && document.activeElement !== paydayInput) {
-    paydayInput.value = String(profile.incomePayday || 1);
-  }
-
-  const activeTheme = ['retro', 'dark', 'light'].includes(profile.theme) ? profile.theme : 'retro';
-  rootEl.querySelector('#settingsThemeRetroBtn')?.classList.toggle('is-active', activeTheme === 'retro');
-  rootEl.querySelector('#settingsThemeDarkBtn')?.classList.toggle('is-active', activeTheme === 'dark');
-  rootEl.querySelector('#settingsThemeLightBtn')?.classList.toggle('is-active', activeTheme === 'light');
 
   // 2. Sync Status Header Pill
   const badgeMeta = getSyncBadgeMeta(syncInfo);
@@ -781,7 +678,7 @@ function syncSettingsDom(rootEl, ctx) {
           >
             ${icon('key', 13)}
             <span>${escapeHtml(item.key)}</span>
-            <span style="opacity:0.75;font-weight:500;">(${item.txCount} işl • ${item.tereaDays}g)</span>
+            <span style="opacity:0.75;font-weight:500;">(${item.txCount} işlem)</span>
           </button>
           ${canDelete ? `
             <button
@@ -864,27 +761,6 @@ function syncSettingsDom(rootEl, ctx) {
 }
 
 function bindEvents(rootEl, ctx) {
-  // 1. Income & Profile
-  rootEl.querySelector('#settingsIncomeForm')?.addEventListener('submit', (evt) => {
-    evt.preventDefault();
-    const rawIncome = Number(rootEl.querySelector('#settingsMonthlyIncome')?.value);
-    const rawPayday = Number(rootEl.querySelector('#settingsIncomePayday')?.value);
-    const monthlyFixedIncome = Number.isFinite(rawIncome) && rawIncome >= 0 ? rawIncome : 0;
-    const incomePayday = Number.isFinite(rawPayday) ? Math.min(31, Math.max(1, Math.floor(rawPayday))) : 1;
-
-    updateProfile({ monthlyFixedIncome, incomePayday });
-    showToast(`Sabit gelir (${formatTL(monthlyFixedIncome)}) ve profil kaydedildi.`, { type: 'success' });
-  });
-
-  rootEl.querySelectorAll('[data-theme-choice]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextTheme = ['retro', 'dark', 'light'].includes(btn.dataset.themeChoice) ? btn.dataset.themeChoice : 'retro';
-      document.documentElement.dataset.theme = nextTheme;
-      updateProfile({ theme: nextTheme });
-      showToast({ retro: 'Retro pastel tema etkin.', light: 'Aydınlık tema etkin.', dark: 'Koyu tema etkin.' }[nextTheme], { type: 'info' });
-    });
-  });
-
   // 2A. Local Vault Switching
   rootEl.querySelector('#settingsVaultForm')?.addEventListener('submit', (evt) => {
     evt.preventDefault();
@@ -1057,10 +933,6 @@ function bindEvents(rootEl, ctx) {
     showToast(`${res.rowCount} satırlık tüm işlemler CSV indirildi.`, { type: 'success' });
   });
 
-  rootEl.querySelector('#expTereaCsvBtn')?.addEventListener('click', () => {
-    const res = exportTereaCSV();
-    showToast(`${res.rowCount} günlük Terea CSV indirildi.`, { type: 'success' });
-  });
 
   rootEl.querySelector('#expPrintReportBtn')?.addEventListener('click', () => {
     const res = openPrintableReport(ctx?.ym);
@@ -1094,7 +966,7 @@ function bindEvents(rootEl, ctx) {
       document.documentElement.dataset.theme = nextTheme;
       const sum = res.summary;
       showToast(
-        `Yedek yüklendi: ${sum.transactionsCount} işlem, ${sum.tereaDays} Terea günü (${sum.totalTereaSticks} dal).`,
+        `Yedek yüklendi: ${sum.transactionsCount} işlem, ${sum.savingsGoalsCount} hedef.`,
         { type: 'success', duration: 4500 }
       );
     } catch {
@@ -1111,7 +983,6 @@ function bindEvents(rootEl, ctx) {
 function focusRequestedSection(rootEl, focusTarget) {
   if (!focusTarget) return;
   const targetMap = {
-    income: '#settingsIncomeCard',
     sync: '#settingsSyncCard',
     categories: '#settingsCategoriesCard',
     export: '#settingsExportCard',
@@ -1121,11 +992,10 @@ function focusRequestedSection(rootEl, focusTarget) {
   const el = rootEl.querySelector(sel);
   if (!el) return;
 
+  if (el.tagName === 'DETAILS') el.open = true;
   requestAnimationFrame(() => {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (focusTarget === 'income') {
-      rootEl.querySelector('#settingsMonthlyIncome')?.focus();
-    } else if (focusTarget === 'sync') {
+    if (focusTarget === 'sync') {
       rootEl.querySelector('#settingsVaultKeyInput')?.focus();
     }
   });

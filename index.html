@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Bütçe & Terea — Gelir, gider, tasarruf hedefleri ve Terea tüketim kontrolünü tek bir sade panelde yöneten kişisel finans uygulaması." />
+  <meta name="description" content="Bütçe — gelir, gider, aylık plan ve birikim hedeflerini tek sade panelde yöneten kişisel finans uygulaması." />
   <meta name="theme-color" content="#E68AA1" />
 
   <!-- PWA & Mobile Web App Meta -->
@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="./assets/icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Bütçe & Terea" />
+  <meta name="apple-mobile-web-app-title" content="Bütçe" />
   <meta name="mobile-web-app-capable" content="yes" />
 
-  <title>Bütçe &amp; Terea — Kişisel Finans</title>
+  <title>Bütçe — Kişisel Finans</title>
 
   <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -39,24 +39,17 @@
     <aside class="sidebar" aria-label="Ana gezinme">
       <div class="sidebar-brand">
         <div class="brand-mark">
-          <img src="./assets/icon.svg" alt="Bütçe & Terea logosu" width="38" height="38" />
+          <img src="./assets/icon.svg" alt="Bütçe logosu" width="38" height="38" />
         </div>
         <div class="brand-text">
-          <span class="brand-name truncate">Bütçe &amp; Terea</span>
+          <span class="brand-name truncate">Bütçe</span>
           <span class="brand-sub truncate">Kişisel Finans</span>
         </div>
       </div>
 
       <nav class="sidebar-nav" aria-label="Bölümler">
-        <button type="button" class="nav-item is-active" data-route="plan" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
-            <path d="M22 12A10 10 0 0 0 12 2v10z" />
-          </svg>
-          <span class="truncate">Bütçe Planı</span>
-        </button>
 
-        <button type="button" class="nav-item" data-route="overview">
+        <button type="button" class="nav-item is-active" data-route="overview" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="9" rx="1.5" />
             <rect x="14" y="3" width="7" height="5" rx="1.5" />
@@ -75,7 +68,14 @@
             <path d="M3 12h.01" />
             <path d="M3 18h.01" />
           </svg>
-          <span class="truncate">Harcamalar</span>
+          <span class="truncate">İşlemler</span>
+        </button>
+        <button type="button" class="nav-item" data-route="plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+          </svg>
+          <span class="truncate">Bütçe</span>
         </button>
 
         <button type="button" class="nav-item" data-route="goals">
@@ -87,21 +87,12 @@
           <span class="truncate">Hedefler</span>
         </button>
 
-        <button type="button" class="nav-item" data-route="terea">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 20V10" />
-            <path d="M18 20V4" />
-            <path d="M6 20v-4" />
-          </svg>
-          <span class="truncate">Terea Takip</span>
-        </button>
-
         <button type="button" class="nav-item" data-route="settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
-          <span class="truncate">Ayarlar &amp; Sync</span>
+          <span class="truncate">Ayarlar</span>
         </button>
       </nav>
 
@@ -127,8 +118,8 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-titles">
-            <h1 id="pageTitle" class="page-title truncate">Bütçe Planı</h1>
-            <p id="pageSubtitle" class="page-subtitle truncate">İhtiyaç / istek / birikim, haftalık limitler ve senaryolar</p>
+            <h1 id="pageTitle" class="page-title truncate">Özet</h1>
+            <p id="pageSubtitle" class="page-subtitle truncate"></p>
           </div>
 
           <div class="topbar-actions">
@@ -174,15 +165,8 @@
 
   <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
   <nav class="mobile-nav" aria-label="Mobil gezinme">
-    <button type="button" class="nav-item is-active" data-route="plan" aria-current="page">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
-      <path d="M22 12A10 10 0 0 0 12 2v10z" />
-      </svg>
-      <span>Plan</span>
-    </button>
 
-    <button type="button" class="nav-item" data-route="overview">
+    <button type="button" class="nav-item is-active" data-route="overview" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="3" width="7" height="9" rx="1.5" />
         <rect x="14" y="3" width="7" height="5" rx="1.5" />
@@ -201,7 +185,14 @@
         <path d="M3 12h.01" />
         <path d="M3 18h.01" />
       </svg>
-      <span>Harcamalar</span>
+      <span>İşlemler</span>
+    </button>
+    <button type="button" class="nav-item" data-route="plan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+      <path d="M22 12A10 10 0 0 0 12 2v10z" />
+      </svg>
+      <span>Bütçe</span>
     </button>
 
     <button type="button" class="nav-item" data-route="goals">
@@ -211,15 +202,6 @@
         <circle cx="12" cy="12" r="1.5" />
       </svg>
       <span>Hedefler</span>
-    </button>
-
-    <button type="button" class="nav-item" data-route="terea">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 20V10" />
-        <path d="M18 20V4" />
-        <path d="M6 20v-4" />
-      </svg>
-      <span>Terea</span>
     </button>
 
     <button type="button" class="nav-item" data-route="settings">

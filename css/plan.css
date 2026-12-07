@@ -2,38 +2,10 @@
    BÜTÇE PLANI GÖRÜNÜMÜ
    ========================================================================== */
 
-.plan-banner-title {
-  font-size: var(--text-md);
-  font-weight: 700;
-  color: var(--text-primary);
-}
 
-.plan-banner-sub {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  max-width: 62ch;
-}
 
-.plan-save-banner.is-due {
-  border-color: var(--accent-income-border);
-  box-shadow: 0 0 0 1px var(--accent-income-border) inset;
-}
 
-.plan-saved-note {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--accent-income-soft);
-  border: 1px solid var(--accent-income-border);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-}
 
-.plan-saved-note > svg { color: var(--accent-income); }
-.plan-saved-note .btn { margin-left: auto; }
 
 .plan-income-group { margin-top: var(--space-1); }
 .plan-income-group .input {
@@ -47,11 +19,10 @@
 .plan-mix-rows { display: grid; gap: var(--space-3); }
 .plan-mix-row {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
 }
-.plan-mix-label { font-size: var(--text-sm); color: var(--text-secondary); font-weight: 600; }
 .plan-mix-pcts { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; }
 
 .plan-stack {
@@ -65,17 +36,6 @@
 }
 .plan-stack > span { display: block; height: 100%; transition: width var(--duration-slow) var(--ease-out); }
 
-.plan-target-input {
-  width: 3ch;
-  padding: 0 2px;
-  border: none;
-  border-bottom: 1px dashed var(--border-strong);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  text-align: center;
-}
-.plan-target-input:focus { outline: none; border-bottom-color: var(--border-focus); }
 
 .plan-hint { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; }
 .plan-warn {
@@ -83,18 +43,6 @@
   margin: 0; font-size: var(--text-sm); color: var(--accent-expense); font-weight: 600;
 }
 
-.plan-callout {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--accent-warn-soft);
-  border: 1px solid var(--accent-warn-border);
-  font-size: var(--text-sm);
-  color: var(--text-primary);
-  line-height: 1.5;
-}
-.plan-callout > svg { color: var(--accent-warn); flex-shrink: 0; margin-top: 2px; }
 
 /* Tables */
 .plan-table-wrap {
@@ -112,7 +60,6 @@
   font-size: var(--text-sm);
   min-width: 560px;
 }
-.plan-table-compact { min-width: 420px; }
 
 .plan-table th,
 .plan-table td {
@@ -135,8 +82,6 @@
 .plan-table .muted, .plan-table td.muted { color: var(--text-muted); }
 .plan-table .is-neg { color: var(--accent-expense); }
 .plan-table .is-pos { color: var(--accent-income); }
-.plan-table tr.muted-row td { color: var(--text-secondary); }
-.plan-table tr.is-main td { background: var(--accent-primary-soft); }
 
 .plan-table tfoot td {
   font-weight: 700;
@@ -150,7 +95,6 @@
 }
 .plan-group-row td .legend-dot { margin-right: var(--space-2); }
 .plan-group-row td .mono { margin-left: var(--space-2); }
-.plan-save-row td { background: var(--accent-income-soft); }
 
 .plan-item-name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-weight: 600; }
 .plan-item-note { font-size: var(--text-xs); color: var(--text-muted); margin-top: 2px; line-height: 1.4; max-width: 46ch; }
@@ -174,38 +118,14 @@
 .plan-week-meta { font-size: var(--text-xs); color: var(--text-muted); }
 .plan-week-meta .btn { padding-block: 2px; }
 
-.plan-scn-input { width: 150px; }
 
 /* Lists */
-.plan-list {
-  margin: 0;
-  padding-left: 1.1em;
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-.plan-list strong { color: var(--text-primary); }
-.plan-qlist { list-style: none; padding-left: 0; }
-.plan-qlist li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface-2);
-}
 
-.plan-checks label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+.plan-checks { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
 
 @media (max-width: 720px) {
-  .plan-mix-row { grid-template-columns: 1fr auto; }
-  .plan-mix-row .plan-stack { grid-column: 1 / -1; grid-row: 2; }
   .plan-amount-input { width: 92px; }
   .plan-income-group .input { font-size: var(--text-md); padding-inline: var(--space-2); }
-  .plan-scn-input { width: calc(50% - var(--space-1)); }
 }
 
 /* Tablolar grid hücresini genişletip yatay kaymaya yol açmasın */

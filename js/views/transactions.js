@@ -18,7 +18,6 @@ import {
   updateRecurring,
   deleteRecurring,
   applyRecurringToMonth,
-  getTereaMonthStats,
 } from '../state.js';
 
 import {
@@ -123,9 +122,6 @@ function getDefaultDateForMonth(ym) {
 function getCategoryMeta(categoryId, type, categoryMap) {
   const found = categoryMap.get(categoryId);
   if (found) return found;
-  if (categoryId === 'terea') {
-    return { id: 'terea', name: 'Terea Silver', type: 'expense', icon: 'flame', color: '#E11D48' };
-  }
   return {
     id: categoryId || (type === 'income' ? 'ek_gelir' : 'diger_gider'),
     name: type === 'income' ? 'Diğer Gelir' : 'Diğer Gider',
@@ -721,7 +717,6 @@ export function renderTransactions(rootEl, ctx = {}) {
 
   const state = getState();
   const ym = ctx?.ym || getSelectedMonth() || getCurrentMonthStr();
-  const navigate = typeof ctx?.navigate === 'function' ? ctx.navigate : () => {};
   const openQuickAdd = typeof ctx?.openQuickAdd === 'function'
     ? ctx.openQuickAdd
     : (opts) => openTransactionModal(opts);
@@ -739,21 +734,14 @@ export function renderTransactions(rootEl, ctx = {}) {
   const categories = Array.isArray(state.categories) ? state.categories : [];
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
-  // Ensure selected category filter still exists (or is 'all' / 'terea')
-  if (
-    filterState.categoryId !== 'all' &&
-    filterState.categoryId !== 'terea' &&
-    !categoryMap.has(filterState.categoryId)
-  ) {
+  // Ensure selected category filter still exists
+  if (filterState.categoryId !== 'all' && !categoryMap.has(filterState.categoryId)) {
     filterState.categoryId = 'all';
   }
 
   const monthPrefix = `${ym}-`;
   const monthTransactions = (Array.isArray(state.transactions) ? state.transactions : [])
     .filter((tx) => tx && typeof tx.dateStr === 'string' && tx.dateStr.startsWith(monthPrefix));
-
-  const tereaMonth = getTereaMonthStats(ym, state);
-  const includeTerea = Boolean(state.terea?.settings?.includeInFinance);
 
   const recurringList = Array.isArray(state.recurring) ? state.recurring : [];
   const activeRecurringExpenseTotal = recurringList
@@ -872,48 +860,6 @@ export function renderTransactions(rootEl, ctx = {}) {
 
     if (clearFiltersBtn) {
       clearFiltersBtn.classList.toggle('hidden', !hasActiveFilters());
-    }
-
-    // Special case: user clicked "Terea Silver" slice on Overview Donut chart
-    if (filterState.categoryId === 'terea' && filtered.length === 0) {
-      listContainer.innerHTML = `
-        <div class="card stack-md">
-          <div class="row-between wrap">
-            <div class="row-gap">
-              <div class="tx-icon" style="color:#E11D48;background:rgba(225,29,72,0.14);border-color:rgba(225,29,72,0.28);">
-                ${icon('flame', 20)}
-              </div>
-              <div>
-                <div class="card-title">Terea Silver (Otomatik Takip)</div>
-                <div class="card-subtitle">${escapeHtml(formatMonthLabel(ym))} • ${tereaMonth.totalSticks} dal (${tereaMonth.trackedDays} gün)</div>
-              </div>
-            </div>
-            <div class="mono" style="font-size:var(--text-lg);font-weight:700;color:var(--accent-expense);">
-              -${escapeHtml(formatTL(tereaMonth.totalBurned))}
-            </div>
-          </div>
-          <p style="font-size:var(--text-sm);color:var(--text-secondary);">
-            Terea tüketimin günlük sayaç üzerinden otomatik hesaplanır ve doğrudan "Terea Takip" ekranından düzenlenir.
-          </p>
-          <div class="row-gap wrap">
-            <button type="button" class="btn btn-primary btn-sm" id="txGoTereaFromCat">
-              ${icon('flame', 15)}
-              <span>Terea Takip'e Git</span>
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm" id="txResetCatFilterBtn">
-              <span>Tüm İşlemleri Göster</span>
-            </button>
-          </div>
-        </div>
-      `;
-      listContainer.querySelector('#txGoTereaFromCat')?.addEventListener('click', () => navigate('terea'));
-      listContainer.querySelector('#txResetCatFilterBtn')?.addEventListener('click', () => {
-        filterState.categoryId = 'all';
-        const sel = rootEl.querySelector('#txCategoryFilter');
-        if (sel) sel.value = 'all';
-        updateFilteredSection();
-      });
-      return;
     }
 
     if (filtered.length === 0) {
@@ -1165,9 +1111,6 @@ export function renderTransactions(rootEl, ctx = {}) {
 
           <select id="txCategoryFilter" class="select" aria-label="Kategori filtresi" style="flex:0 1 190px;min-width:155px;">
             <option value="all" ${filterState.categoryId === 'all' ? 'selected' : ''}>Tüm Kategoriler</option>
-            ${(includeTerea || filterState.categoryId === 'terea')
-              ? `<option value="terea" ${filterState.categoryId === 'terea' ? 'selected' : ''}>Terea Silver (Otomatik)</option>`
-              : ''}
             <optgroup label="Gider Kategorileri">
               ${expenseCats.map((c) => `
                 <option value="${escapeHtml(c.id)}" ${filterState.categoryId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>
@@ -1196,25 +1139,6 @@ export function renderTransactions(rootEl, ctx = {}) {
 
         <div id="txMiniSummary"></div>
       </section>
-
-      ${includeTerea && tereaMonth.totalBurned > 0 && filterState.categoryId !== 'terea' ? `
-        <div class="banner-cta" style="padding:var(--space-3) var(--space-4);">
-          <div class="row-gap" style="gap:var(--space-3);">
-            <div class="tx-icon" style="width:34px;height:34px;color:#E11D48;background:rgba(225,29,72,0.14);border-color:rgba(225,29,72,0.28);">
-              ${icon('flame', 16)}
-            </div>
-            <div style="font-size:var(--text-xs);color:var(--text-secondary);">
-              <strong style="color:var(--text-primary);">Terea Gideri Dahil:</strong>
-              ${escapeHtml(formatMonthLabel(ym))} içinde <strong class="mono">${tereaMonth.totalSticks} dal</strong>
-              (<strong class="mono" style="color:var(--accent-expense);">${escapeHtml(formatTL(tereaMonth.totalBurned))}</strong>)
-              Terea Takip üzerinden bütçeye yansıtılıyor.
-            </div>
-          </div>
-          <button type="button" id="txTereaBannerBtn" class="btn btn-secondary btn-sm">
-            <span>Terea Takip'e Git</span>
-          </button>
-        </div>
-      ` : ''}
 
       <!-- Grouped Transaction List -->
       <section id="txListContainer" aria-live="polite"></section>
@@ -1255,7 +1179,6 @@ export function renderTransactions(rootEl, ctx = {}) {
   });
 
   rootEl.querySelector('#txClearFiltersBtn')?.addEventListener('click', resetFiltersInPlace);
-  rootEl.querySelector('#txTereaBannerBtn')?.addEventListener('click', () => navigate('terea'));
 
   const searchInput = rootEl.querySelector('#txSearchInput');
   const clearSearchBtn = rootEl.querySelector('#txClearSearchBtn');

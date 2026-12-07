@@ -31,6 +31,7 @@ export const GITHUB_FIREBASE_CONFIG = {
 // 1. STORAGE & SYNC KEYS
 // ============================================================================
 
+// Anahtar adları eski uygulama adından kalma; değiştirmek kayıtlı verileri kaybettirir.
 export const LEGACY_STORAGE_KEY_V2 = 'terea_kontrol_protocol_v2';
 export const LEGACY_STORAGE_KEY_V1 = 'terea_kontrol_protocol_v1';
 export const ACTIVE_LOCAL_KEY_META = 'bt_active_local_key';
@@ -198,7 +199,7 @@ function loadRawVaultState(safeKey) {
       try {
         return JSON.parse(legacyRaw);
       } catch (err) {
-        console.error('Eski Terea v1/v2 verisi bozuk:', err);
+        console.error('Eski v1/v2 verisi bozuk:', err);
       }
     }
   }
@@ -221,15 +222,11 @@ export function listLocalKeys() {
 
         let updatedAt = null;
         let txCount = 0;
-        let tereaDays = 0;
         try {
           const parsed = JSON.parse(ls.getItem(storageKey) || 'null');
           if (parsed && typeof parsed === 'object') {
             updatedAt = Number(parsed.updatedAt) || null;
             txCount = Array.isArray(parsed.transactions) ? parsed.transactions.length : 0;
-            tereaDays = parsed.terea && parsed.terea.dailyCounts && typeof parsed.terea.dailyCounts === 'object'
-              ? Object.keys(parsed.terea.dailyCounts).length
-              : 0;
           }
         } catch {
           // Corrupted preview metadata, still list key so user can see/manage
@@ -241,7 +238,6 @@ export function listLocalKeys() {
           isActive: keyName === activeKey,
           updatedAt,
           txCount,
-          tereaDays,
         });
       }
     } catch (err) {
@@ -256,7 +252,6 @@ export function listLocalKeys() {
       isActive: true,
       updatedAt: getState().updatedAt || null,
       txCount: getState().transactions.length,
-      tereaDays: Object.keys(getState().terea.dailyCounts || {}).length,
     });
   }
 
@@ -622,7 +617,7 @@ function hasMeaningfulLocalData(targetState) {
   if (Array.isArray(targetState.recurring) && targetState.recurring.length > 0) return true;
   if (Array.isArray(targetState.savingsGoals) && targetState.savingsGoals.length > 0) return true;
   if (targetState.profile && targetState.profile.monthlyFixedIncome > 0) return true;
-  if (targetState.terea && targetState.terea.dailyCounts && Object.keys(targetState.terea.dailyCounts).length > 0) return true;
+  if (Array.isArray(targetState.plan?.items) && targetState.plan.items.length > 0) return true;
   return false;
 }
 

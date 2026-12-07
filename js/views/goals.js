@@ -1,28 +1,19 @@
 /**
  * js/views/goals.js
- * Harcama Hedefleri (Genel & Kategori Bazlı Bütçe Limitleri) ve
- * Birikim / Tasarruf Hedefleri Yönetimi
+ * Birikim hedefleri. Harcama limitleri Bütçe sayfasındaki plan kalemlerinden gelir.
  */
 
 import {
   getState,
-  getSelectedMonth,
-  getCurrentMonthStr,
-  setOverallBudget,
-  setCategoryBudget,
-  removeCategoryBudget,
   addSavingsGoal,
   updateSavingsGoal,
   contributeSavingsGoal,
   deleteSavingsGoal,
-  getMonthFinanceSummary,
-  getTereaMonthStats,
 } from '../state.js';
 
 import {
   escapeHtml,
   formatTL,
-  formatMonthLabel,
   formatDateTR,
   icon,
   CATEGORY_COLOR_OPTIONS,
@@ -88,12 +79,6 @@ function formatEditableAmount(num) {
   return Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
 }
 
-function getProgressTone(pct) {
-  if (pct >= 100) return 'is-danger';
-  if (pct >= 80) return 'is-warn';
-  return 'is-ok';
-}
-
 function getMonthsBetweenTodayAnd(deadlineStr) {
   if (!DATE_RE.test(deadlineStr)) return null;
   const [ty, tm, td] = deadlineStr.split('-').map(Number);
@@ -110,193 +95,8 @@ function getMonthsBetweenTodayAnd(deadlineStr) {
 }
 
 // ============================================================================
-// MODALS FOR GOALS & BUDGETS
+// SAVINGS GOAL MODALS
 // ============================================================================
-
-function openOverallBudgetModal(currentLimit = 0) {
-  const bodyHtml = `
-    <form id="overallBudgetForm" class="stack-md" novalidate>
-      <p style="font-size:var(--text-sm);color:var(--text-secondary);">
-        Aylık toplam harcama üst sınırını belirle. Terea dahil toplam giderlerin bu limite göre izlenir. Limiti kaldırmak için <strong class="mono">0</strong> girebilirsin.
-      </p>
-
-      <div class="field">
-        <label class="field-label" for="overallLimitInput">Aylık Genel Harcama Limiti</label>
-        <div class="input-group">
-          <input
-            id="overallLimitInput"
-            type="text"
-            inputmode="decimal"
-            class="input mono"
-            value="${escapeHtml(formatEditableAmount(currentLimit))}"
-            placeholder="Örn: 25000"
-            style="height:48px;font-size:1.125rem;font-weight:700;"
-          />
-          <span class="input-group-addon">₺</span>
-        </div>
-      </div>
-
-      <p id="overallBudgetError" class="hidden" style="font-size:var(--text-xs);color:var(--accent-expense);font-weight:600;"></p>
-
-      <div class="row-between" style="padding-top:var(--space-3);border-top:1px solid var(--border-subtle);">
-        <div>
-          ${currentLimit > 0 ? `<button type="button" id="overallClearBtn" class="btn btn-danger btn-sm">Limiti Kaldır</button>` : ''}
-        </div>
-        <div class="row-gap" style="gap:var(--space-2);">
-          <button type="button" id="overallCancelBtn" class="btn btn-secondary">İptal</button>
-          <button type="submit" class="btn btn-primary">
-            ${icon('check', 16)}
-            <span>Kaydet</span>
-          </button>
-        </div>
-      </div>
-    </form>
-  `;
-
-  openModal({
-    title: 'Genel Aylık Harcama Hedefi',
-    bodyHtml,
-    width: '460px',
-    onMount: (bodyEl, closeFn) => {
-      const form = bodyEl.querySelector('#overallBudgetForm');
-      const input = bodyEl.querySelector('#overallLimitInput');
-      const errorEl = bodyEl.querySelector('#overallBudgetError');
-
-      bodyEl.querySelector('#overallCancelBtn')?.addEventListener('click', closeFn);
-      bodyEl.querySelector('#overallClearBtn')?.addEventListener('click', () => {
-        setOverallBudget(0);
-        closeFn();
-        showToast('Genel harcama limiti kaldırıldı', { type: 'info' });
-      });
-
-      form?.addEventListener('submit', (evt) => {
-        evt.preventDefault();
-        const raw = (input?.value || '').trim();
-        const val = raw === '' ? 0 : parseAmountInput(raw);
-        if (!Number.isFinite(val) || val < 0) {
-          if (errorEl) {
-            errorEl.textContent = 'Lütfen 0 veya daha büyük geçerli bir tutar girin.';
-            errorEl.classList.remove('hidden');
-          }
-          input?.focus();
-          return;
-        }
-        setOverallBudget(Math.round(val * 100) / 100);
-        closeFn();
-        showToast(val > 0 ? 'Genel aylık hedef güncellendi' : 'Genel harcama limiti kaldırıldı', { type: 'success' });
-      });
-
-      requestAnimationFrame(() => input?.focus());
-    },
-  });
-}
-
-function openCategoryBudgetModal({ categoryId = null, currentLimit = 0 } = {}) {
-  const state = getState();
-  const expenseCategories = (Array.isArray(state.categories) ? state.categories : [])
-    .filter((c) => c.type === 'expense');
-
-  // Include Terea as selectable budget category if includeInFinance is enabled
-  const includeTerea = Boolean(state.terea?.settings?.includeInFinance);
-  const options = [...expenseCategories];
-  if (includeTerea || categoryId === 'terea') {
-    options.push({
-      id: 'terea',
-      name: 'Terea Silver',
-      type: 'expense',
-      icon: 'flame',
-      color: '#E11D48',
-    });
-  }
-
-  const existingLimits = state.budgets?.categoryLimits || {};
-  const isEdit = Boolean(categoryId);
-  const selectedCatId = categoryId || (
-    options.find((c) => !(Number(existingLimits[c.id]) > 0))?.id || options[0]?.id || 'market'
-  );
-
-  const bodyHtml = `
-    <form id="catBudgetForm" class="stack-md" novalidate>
-      <div class="field">
-        <label class="field-label" for="catBudgetSelect">Kategori</label>
-        <select id="catBudgetSelect" class="select" ${isEdit ? 'disabled' : ''}>
-          ${options.map((c) => {
-            const existing = Number(existingLimits[c.id]) || 0;
-            const suffix = !isEdit && existing > 0 ? ` (Mevcut: ${formatTL(existing)})` : '';
-            return `<option value="${escapeHtml(c.id)}" ${c.id === selectedCatId ? 'selected' : ''}>${escapeHtml(c.name + suffix)}</option>`;
-          }).join('')}
-        </select>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="catBudgetLimitInput">Aylık Kategori Limiti</label>
-        <div class="input-group">
-          <input
-            id="catBudgetLimitInput"
-            type="text"
-            inputmode="decimal"
-            class="input mono"
-            value="${escapeHtml(formatEditableAmount(currentLimit || existingLimits[selectedCatId] || ''))}"
-            placeholder="Örn: 5000"
-            style="height:48px;font-size:1.125rem;font-weight:700;"
-            required
-          />
-          <span class="input-group-addon">₺</span>
-        </div>
-      </div>
-
-      <p id="catBudgetError" class="hidden" style="font-size:var(--text-xs);color:var(--accent-expense);font-weight:600;"></p>
-
-      <div class="row-gap" style="justify-content:flex-end;padding-top:var(--space-3);border-top:1px solid var(--border-subtle);">
-        <button type="button" id="catBudgetCancelBtn" class="btn btn-secondary">İptal</button>
-        <button type="submit" class="btn btn-primary">
-          ${icon('check', 16)}
-          <span>Kaydet</span>
-        </button>
-      </div>
-    </form>
-  `;
-
-  openModal({
-    title: isEdit ? 'Kategori Hedefini Düzenle' : 'Kategori Harcama Hedefi Ekle',
-    bodyHtml,
-    width: '460px',
-    onMount: (bodyEl, closeFn) => {
-      const form = bodyEl.querySelector('#catBudgetForm');
-      const selectEl = bodyEl.querySelector('#catBudgetSelect');
-      const inputEl = bodyEl.querySelector('#catBudgetLimitInput');
-      const errorEl = bodyEl.querySelector('#catBudgetError');
-
-      if (!isEdit && selectEl && inputEl) {
-        selectEl.addEventListener('change', () => {
-          const cur = Number(existingLimits[selectEl.value]) || 0;
-          inputEl.value = cur > 0 ? formatEditableAmount(cur) : '';
-        });
-      }
-
-      bodyEl.querySelector('#catBudgetCancelBtn')?.addEventListener('click', closeFn);
-
-      form?.addEventListener('submit', (evt) => {
-        evt.preventDefault();
-        const targetCatId = isEdit ? selectedCatId : (selectEl?.value || selectedCatId);
-        const amount = parseAmountInput(inputEl?.value || '');
-        if (!Number.isFinite(amount) || amount <= 0) {
-          if (errorEl) {
-            errorEl.textContent = 'Lütfen 0\'dan büyük geçerli bir limit girin.';
-            errorEl.classList.remove('hidden');
-          }
-          inputEl?.focus();
-          return;
-        }
-        setCategoryBudget(targetCatId, Math.round(amount * 100) / 100);
-        closeFn();
-        showToast('Kategori bütçe hedefi kaydedildi', { type: 'success' });
-      });
-
-      requestAnimationFrame(() => inputEl?.focus());
-    },
-  });
-}
 
 function openSavingsGoalModal(goal = null) {
   const isEdit = Boolean(goal && goal.id);
@@ -579,132 +379,8 @@ export function renderGoals(rootEl, ctx = {}) {
   if (!rootEl) return;
 
   const state = getState();
-  const ym = ctx?.ym || getSelectedMonth() || getCurrentMonthStr();
-  const navigate = typeof ctx?.navigate === 'function' ? ctx.navigate : () => {};
-
-  const summary = getMonthFinanceSummary(ym, state);
-  const tereaMonth = getTereaMonthStats(ym, state);
-
-  const overallLimit = summary.overallBudgetLimit;
-  const totalSpent = summary.totalExpense;
-  const overallPctRaw = overallLimit > 0 ? Math.round((totalSpent / overallLimit) * 100) : 0;
-  const overallBarWidth = overallLimit > 0 ? Math.min(100, Math.max(0, overallPctRaw)) : 0;
-  const overallTone = getProgressTone(overallPctRaw);
-  const overallDiff = overallLimit - totalSpent;
-
-  // Build category budget list (combining defined limits + spent breakdown)
-  const categories = Array.isArray(state.categories) ? state.categories : [];
-  const categoryMap = new Map(categories.map((c) => [c.id, c]));
-  categoryMap.set('terea', {
-    id: 'terea',
-    name: 'Terea Silver',
-    type: 'expense',
-    icon: 'flame',
-    color: '#E11D48',
-  });
-
-  const spentByCat = new Map(summary.categoryBreakdown.map((b) => [b.categoryId, b.total]));
-  const categoryLimits = state.budgets?.categoryLimits || {};
-
-  const budgetedCats = Object.entries(categoryLimits)
-    .filter(([, lim]) => Number(lim) > 0)
-    .map(([catId, limit]) => {
-      const meta = categoryMap.get(catId) || {
-        id: catId,
-        name: catId,
-        icon: 'tag',
-        color: '#64748B',
-      };
-      const spent = Number(spentByCat.get(catId)) || 0;
-      const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
-      return {
-        categoryId: catId,
-        name: meta.name,
-        icon: meta.icon,
-        color: safeColor(meta.color),
-        limit: Number(limit),
-        spent,
-        remaining: Number(limit) - spent,
-        pct,
-      };
-    })
-    .sort((a, b) => b.pct - a.pct);
-
-  // Smart suggestions: top categories with spending in `ym` that do not yet have a limit
-  const unbudgetedTopCats = summary.categoryBreakdown
-    .filter((b) => b.total > 0 && !(Number(categoryLimits[b.categoryId]) > 0))
-    .slice(0, 3);
 
   const savingsGoals = Array.isArray(state.savingsGoals) ? state.savingsGoals : [];
-
-  const categoryBudgetsHtml = budgetedCats.length > 0
-    ? `
-      <div class="grid-3 stagger">
-        ${budgetedCats.map((item) => {
-          const tone = getProgressTone(item.pct);
-          const barW = Math.min(100, Math.max(0, item.pct));
-          const badgeClass = tone === 'is-danger' ? 'badge-expense' : tone === 'is-warn' ? 'badge-warn' : 'badge-income';
-          return `
-            <article class="card card-interactive stack-md" style="gap:var(--space-3);">
-              <div class="row-between" style="align-items:flex-start;">
-                <div class="row-gap" style="min-width:0;gap:10px;">
-                  <div
-                    class="tx-icon"
-                    style="width:38px;height:38px;color:${item.color};background-color:${hexToRgba(item.color, 0.14)};border-color:${hexToRgba(item.color, 0.28)};"
-                  >
-                    ${icon(item.icon, 17)}
-                  </div>
-                  <div style="min-width:0;">
-                    <div class="card-title truncate" style="font-size:var(--text-sm);">${escapeHtml(item.name)}</div>
-                    <div class="mono" style="font-size:var(--text-xs);color:var(--text-secondary);">
-                      ${escapeHtml(formatTL(item.spent))} / ${escapeHtml(formatTL(item.limit))}
-                    </div>
-                  </div>
-                </div>
-                <span class="badge ${badgeClass} mono">%${item.pct}</span>
-              </div>
-
-              <div class="progress-track">
-                <div class="progress-fill ${tone}" style="width:${barW}%;"></div>
-              </div>
-
-              <div class="row-between" style="gap:var(--space-2);">
-                <span style="font-size:var(--text-xs);font-weight:600;color:${item.remaining >= 0 ? 'var(--text-secondary)' : 'var(--accent-expense)'};">
-                  ${item.remaining >= 0
-                    ? `Kalan: <strong class="mono">${escapeHtml(formatTL(item.remaining))}</strong>`
-                    : `<strong class="mono">${escapeHtml(formatTL(Math.abs(item.remaining)))}</strong> aşıldı`
-                  }
-                </span>
-                <div class="row-gap" style="gap:4px;">
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    data-edit-cat-budget="${escapeHtml(item.categoryId)}"
-                    aria-label="Limiti düzenle"
-                    title="Düzenle"
-                    style="width:30px;height:30px;"
-                  >${icon('edit', 13)}</button>
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    data-remove-cat-budget="${escapeHtml(item.categoryId)}"
-                    aria-label="Limiti kaldır"
-                    title="Kaldır"
-                    style="width:30px;height:30px;color:var(--accent-expense);"
-                  >${icon('trash', 13)}</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('')}
-      </div>
-    `
-    : renderEmptyState({
-        iconName: 'sliders',
-        title: 'Kategori bütçe limiti tanımlanmadı',
-        description: 'Market, Yeme-İçme veya Terea gibi kategoriler için aylık üst sınır belirleyerek harcamalarını kontrol altında tut.',
-        actionHtml: '<button type="button" id="goalsEmptyAddCatBtn" class="btn btn-secondary btn-sm">+ Kategori Hedefi Ekle</button>',
-      });
 
   const savingsGoalsHtml = savingsGoals.length > 0
     ? `
@@ -813,108 +489,12 @@ export function renderGoals(rootEl, ctx = {}) {
 
   rootEl.innerHTML = `
     <div class="stack-lg anim-enter" data-goals-view="1">
-      <!-- SECTION A: Overall Monthly Spending Cap -->
-      <section class="card stack-md">
-        <div class="row-between wrap">
-          <div class="row-gap">
-            <div class="tx-icon" style="color:var(--accent-primary);background:var(--accent-primary-soft);border-color:var(--accent-primary-border);">
-              ${icon('wallet', 20)}
-            </div>
-            <div>
-              <h2 class="card-title">Genel Aylık Harcama Hedefi</h2>
-              <p class="card-subtitle">${escapeHtml(formatMonthLabel(ym))} toplam gider limiti (Terea dahil)</p>
-            </div>
-          </div>
-          <button type="button" id="editOverallBudgetBtn" class="btn btn-secondary btn-sm">
-            ${icon('edit', 14)}
-            <span>${overallLimit > 0 ? 'Hedefi Düzenle' : 'Hedef Belirle'}</span>
-          </button>
-        </div>
-
-        ${overallLimit > 0 ? `
-          <div class="stack-sm">
-            <div class="row-between wrap" style="gap:var(--space-2);">
-              <div class="mono" style="font-size:var(--text-lg);font-weight:700;color:var(--text-primary);">
-                ${escapeHtml(formatTL(totalSpent))}
-                <span style="font-size:var(--text-sm);font-weight:500;color:var(--text-secondary);"> / ${escapeHtml(formatTL(overallLimit))}</span>
-              </div>
-              <span class="badge ${overallTone === 'is-danger' ? 'badge-expense' : overallTone === 'is-warn' ? 'badge-warn' : 'badge-income'} mono">
-                %${overallPctRaw} kullanıldı
-              </span>
-            </div>
-
-            <div class="progress-track" style="height:12px;">
-              <div class="progress-fill ${overallTone}" style="width:${overallBarWidth}%;"></div>
-            </div>
-
-            <div class="row-between wrap" style="font-size:var(--text-xs);">
-              <span style="color:${overallDiff >= 0 ? 'var(--accent-income)' : 'var(--accent-expense)'};font-weight:600;">
-                ${overallDiff >= 0
-                  ? `Aylık limitin içinde: ${escapeHtml(formatTL(overallDiff))} harcama alanın var.`
-                  : `Dikkat: Aylık genel limit ${escapeHtml(formatTL(Math.abs(overallDiff)))} aşıldı!`
-                }
-              </span>
-              <span style="color:var(--text-muted);">
-                ${overallTone === 'is-danger' ? 'Aşım uyarısı' : overallTone === 'is-warn' ? 'Sınıra yaklaşıldı' : 'Sağlıklı ilerleme'}
-              </span>
-            </div>
-          </div>
-        ` : `
-          <div class="row-between wrap" style="padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--bg-surface-2);border:1px solid var(--border-subtle);">
-            <div style="font-size:var(--text-sm);color:var(--text-secondary);">
-              Bu ay şu ana kadar <strong class="mono" style="color:var(--text-primary);">${escapeHtml(formatTL(totalSpent))}</strong> harcadın. Aylık genel bir tavan belirleyerek aşım uyarıları alabilirsin.
-            </div>
-            <button type="button" id="setOverallInlineBtn" class="btn btn-primary btn-sm">Limit Belirle</button>
-          </div>
-        `}
-      </section>
-
-      <!-- SECTION B: Category Budgets -->
-      <section class="stack-md">
-        <div class="row-between wrap">
-          <div>
-            <h2 class="card-title">Kategori Bazlı Harcama Hedefleri</h2>
-            <p class="card-subtitle">${escapeHtml(formatMonthLabel(ym))} dönemi için kategori limitleri ve gerçekleşen harcamalar</p>
-          </div>
-          <button type="button" id="addCatBudgetBtn" class="btn btn-primary btn-sm">
-            ${icon('plus', 15)}
-            <span>Kategori Hedefi Ekle</span>
-          </button>
-        </div>
-
-        ${categoryBudgetsHtml}
-
-        ${unbudgetedTopCats.length > 0 ? `
-          <div class="card" style="padding:var(--space-3) var(--space-4);background:var(--bg-surface-2);">
-            <div class="row-between wrap" style="gap:var(--space-3);">
-              <div style="font-size:var(--text-xs);color:var(--text-secondary);">
-                <strong style="color:var(--text-primary);">Öneri:</strong>
-                Bu ay limitsiz harcama yapılan kategoriler için hızlı hedef tanımlayabilirsin:
-              </div>
-              <div class="row-gap wrap" style="gap:var(--space-2);">
-                ${unbudgetedTopCats.map((b) => `
-                  <button
-                    type="button"
-                    class="pill-btn"
-                    data-suggest-cat="${escapeHtml(b.categoryId)}"
-                    data-suggest-spent="${Math.ceil(b.total)}"
-                  >
-                    <span>${escapeHtml(b.name)} (${escapeHtml(formatTL(b.total))})</span>
-                    <span style="color:var(--accent-primary);font-weight:700;">• Hedef Belirle</span>
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          </div>
-        ` : ''}
-      </section>
-
       <!-- SECTION C: Savings Goals -->
       <section class="stack-md">
         <div class="row-between wrap">
           <div>
-            <h2 class="card-title">Birikim &amp; Tasarruf Hedefleri</h2>
-            <p class="card-subtitle">Orta ve uzun vadeli finansal hedeflerin için birikim ilerlemesi</p>
+            <h2 class="card-title">Birikim hedefleri</h2>
+            <p class="card-subtitle">Biriktirdiğin parayı hedeflere ekle, ilerlemeyi gör. Harcama limitleri Bütçe sayfasında.</p>
           </div>
           <button type="button" id="addSavingsGoalBtn" class="btn btn-primary btn-sm">
             ${icon('plus', 15)}
@@ -924,75 +504,13 @@ export function renderGoals(rootEl, ctx = {}) {
 
         ${savingsGoalsHtml}
 
-        <!-- Terea Savings Motivation Strip -->
-        <div class="banner-cta" style="padding:var(--space-4) var(--space-5);border-color:var(--accent-income-border);">
-          <div class="row-gap" style="gap:var(--space-3);">
-            <div class="tx-icon" style="color:var(--accent-income);background:var(--accent-income-soft);border-color:var(--accent-income-border);">
-              ${icon('flame', 19)}
-            </div>
-            <div>
-              <div style="font-size:var(--text-sm);font-weight:700;color:var(--text-primary);">
-                ${tereaMonth.totalSavedVsBaseline > 0
-                  ? `Bu ay Terea'yı azaltarak ${escapeHtml(formatTL(tereaMonth.totalSavedVsBaseline))} tasarruf ettin!`
-                  : 'Terea azaltımı ile birikim hedeflerini hızlandır'
-                }
-              </div>
-              <div style="font-size:var(--text-xs);color:var(--text-secondary);">
-                ${tereaMonth.trackedDays > 0
-                  ? `${escapeHtml(formatMonthLabel(ym))} içinde ${tereaMonth.trackedDays} günde ${tereaMonth.totalSticks} dal tüketildi. Bu tasarrufu birikim hedeflerine aktarabilirsin.`
-                  : 'Günlük Terea tüketimini takip ederek eski alışkanlığına kıyasla ne kadar tasarruf ettiğini anlık gör.'
-                }
-              </div>
-            </div>
-          </div>
-          <button type="button" id="goalsGoTereaBtn" class="btn btn-success btn-sm">
-            <span>Terea Takip'e Git</span>
-          </button>
-        </div>
       </section>
     </div>
   `;
 
-  // Bind Section A events
-  rootEl.querySelector('#editOverallBudgetBtn')?.addEventListener('click', () => openOverallBudgetModal(overallLimit));
-  rootEl.querySelector('#setOverallInlineBtn')?.addEventListener('click', () => openOverallBudgetModal(overallLimit));
-
-  // Bind Section B events
-  rootEl.querySelector('#addCatBudgetBtn')?.addEventListener('click', () => openCategoryBudgetModal());
-  rootEl.querySelector('#goalsEmptyAddCatBtn')?.addEventListener('click', () => openCategoryBudgetModal());
-
-  rootEl.querySelectorAll('[data-edit-cat-budget]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const catId = btn.dataset.editCatBudget;
-      openCategoryBudgetModal({
-        categoryId: catId,
-        currentLimit: Number(categoryLimits[catId]) || 0,
-      });
-    });
-  });
-
-  rootEl.querySelectorAll('[data-remove-cat-budget]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const catId = btn.dataset.removeCatBudget;
-      if (removeCategoryBudget(catId)) {
-        showToast('Kategori limiti kaldırıldı', { type: 'warn' });
-      }
-    });
-  });
-
-  rootEl.querySelectorAll('[data-suggest-cat]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const catId = btn.dataset.suggestCat;
-      const spentGuess = Number(btn.dataset.suggestSpent) || 0;
-      const suggestedLimit = spentGuess > 0 ? Math.ceil((spentGuess * 1.15) / 100) * 100 : 0;
-      openCategoryBudgetModal({ categoryId: catId, currentLimit: suggestedLimit });
-    });
-  });
-
   // Bind Section C events
   rootEl.querySelector('#addSavingsGoalBtn')?.addEventListener('click', () => openSavingsGoalModal(null));
   rootEl.querySelector('#goalsEmptyAddSavingsBtn')?.addEventListener('click', () => openSavingsGoalModal(null));
-  rootEl.querySelector('#goalsGoTereaBtn')?.addEventListener('click', () => navigate('terea'));
 
   const goalById = new Map(savingsGoals.map((g) => [g.id, g]));
 

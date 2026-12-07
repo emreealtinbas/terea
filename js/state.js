@@ -1,9 +1,9 @@
 /**
  * js/state.js
- * Merkezi Reaktif Durum Yönetimi, Migrasyon (v1/v2 -> v3) ve Finans/Terea Seçicileri
+ * Merkezi durum yönetimi, migrasyon ve finans seçicileri
  */
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 export const THEMES = ['retro', 'dark', 'light'];
 
 export const DEFAULT_CATEGORIES = [
@@ -33,40 +33,14 @@ export const DEFAULT_CATEGORIES = [
 export const PLAN_GROUPS = ['need', 'want'];
 
 /**
- * Bütçe planı şablonu. Kişisel rakamlar repoda tutulmaz (repo herkese açık);
- * Bütçe Planı sayfasındaki "Planı içe aktar" ile JSON dosyasından yüklenir
- * ve yalnızca bu cihazın tarayıcısında saklanır.
+ * Bütçe planı: gelirden ayrılan aylık harcama kalemleri. Boş başlar; kişisel
+ * rakamlar repoda tutulmaz, yalnızca bu cihazın tarayıcısında saklanır.
+ * Gelir tek yerde tutulur: profile.monthlyFixedIncome.
  */
 export function createDefaultPlan() {
-  const item = (id, name, group, categoryIds, extra = {}) => ({
-    id, name, group, amount: 0, baseline: null, categoryIds,
-    weekly: false, estimate: false, oneOff: false, note: '', ...extra,
-  });
-  return {
-    title: 'Aylık Plan',
-    income: 32000,
-    scenarioIncomes: [32000, 38500],
-    targets: { need: 50, want: 30, save: 20 },
-    baselineLabel: 'Geçen ay',
-    items: [
-      item('p_market', 'Market', 'need', ['market'], { weekly: true }),
-      item('p_faturalar', 'Faturalar', 'need', ['faturalar']),
-      item('p_ulasim', 'Ulaşım', 'need', ['ulasim']),
-      item('p_saglik', 'Sağlık & bakım', 'need', ['saglik']),
-      item('p_kafe', 'Kafe & restoran', 'want', ['kafe_restoran', 'yeme_icme'], { weekly: true }),
-      item('p_siparis', 'Yemek siparişi', 'want', ['yemek_siparisi'], { weekly: true }),
-      item('p_bar', 'Tekel / bar', 'want', ['tekel_bar'], { weekly: true }),
-      item('p_abonelik', 'Abonelikler', 'want', ['abonelik']),
-      item('p_eglence', 'Eğlence', 'want', ['eglence']),
-    ],
-    baselineExtras: [],
-    questions: [],
-    savedMonths: {},
-    imported: false,
-  };
+  return { items: [] };
 }
 
-const TURKISH_SHORT_DAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 const VALID_PAYMENT_METHODS = new Set(['card', 'cash', 'transfer']);
 const DATE_STR_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const MONTH_STR_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -89,11 +63,6 @@ function toNonNegativeNumber(value, fallback = 0) {
 function toPositiveNumber(value, fallback = 1) {
   const num = toFiniteNumber(value, fallback);
   return num > 0 ? num : fallback;
-}
-
-function toNonNegInt(value, fallback = 0) {
-  const num = toFiniteNumber(value, fallback);
-  return num >= 0 ? Math.floor(num) : fallback;
 }
 
 function toClampedInt(value, min, max, fallback) {
@@ -182,7 +151,7 @@ export function createDefaultState() {
   return {
     version: STATE_VERSION,
     profile: {
-      monthlyFixedIncome: 32000,
+      monthlyFixedIncome: 0,
       incomePayday: 1,
       currency: 'TRY',
       theme: 'retro',
@@ -190,21 +159,7 @@ export function createDefaultState() {
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     transactions: [],
     recurring: [],
-    budgets: {
-      monthlyOverallLimit: 0,
-      categoryLimits: {},
-    },
     savingsGoals: [],
-    terea: {
-      settings: {
-        packPrice: 280,
-        sticksPerPack: 20,
-        dailyLimit: 12,
-        baselineDaily: 25,
-        includeInFinance: true,
-      },
-      dailyCounts: {},
-    },
     plan: createDefaultPlan(),
     createdAt: now,
     updatedAt: now,
@@ -302,26 +257,20 @@ function normalizePlanItem(raw, idx) {
   if (!raw || typeof raw !== 'object') return null;
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : '';
   if (!name) return null;
-  const baselineNum = toFiniteNumber(raw.baseline, NaN);
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `p_${idx}_${Math.random().toString(36).slice(2, 7)}`,
     name,
     group: PLAN_GROUPS.includes(raw.group) ? raw.group : 'want',
     amount: toNonNegativeNumber(raw.amount, 0),
-    baseline: Number.isFinite(baselineNum) && baselineNum >= 0 ? baselineNum : null,
     categoryIds: Array.isArray(raw.categoryIds)
       ? raw.categoryIds.filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim())
       : [],
     weekly: Boolean(raw.weekly),
-    estimate: Boolean(raw.estimate),
-    oneOff: Boolean(raw.oneOff),
-    note: typeof raw.note === 'string' ? raw.note.trim().slice(0, 400) : '',
   };
 }
 
 export function normalizePlan(raw) {
-  const def = createDefaultPlan();
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return def;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return createDefaultPlan();
   const seen = new Set();
   const items = Array.isArray(raw.items)
     ? raw.items.map(normalizePlanItem).filter((it) => {
@@ -329,42 +278,8 @@ export function normalizePlan(raw) {
       seen.add(it.id);
       return true;
     })
-    : def.items;
-  const rawTargets = raw.targets && typeof raw.targets === 'object' ? raw.targets : {};
-  const targets = {
-    need: toClampedInt(rawTargets.need, 0, 100, def.targets.need),
-    want: toClampedInt(rawTargets.want, 0, 100, def.targets.want),
-    save: toClampedInt(rawTargets.save, 0, 100, def.targets.save),
-  };
-  const scenarioIncomes = Array.isArray(raw.scenarioIncomes)
-    ? raw.scenarioIncomes.map((v) => toNonNegativeNumber(v, NaN)).filter((v) => Number.isFinite(v) && v > 0).slice(0, 4)
-    : def.scenarioIncomes;
-  const baselineExtras = Array.isArray(raw.baselineExtras)
-    ? raw.baselineExtras
-      .filter((e) => e && typeof e === 'object' && typeof e.name === 'string' && e.name.trim())
-      .map((e) => ({ name: e.name.trim().slice(0, 80), amount: toNonNegativeNumber(e.amount, 0), note: typeof e.note === 'string' ? e.note.slice(0, 300) : '' }))
     : [];
-  const questions = Array.isArray(raw.questions)
-    ? raw.questions.filter((q) => typeof q === 'string' && q.trim()).map((q) => q.trim().slice(0, 300)).slice(0, 20)
-    : [];
-  const savedMonths = {};
-  if (raw.savedMonths && typeof raw.savedMonths === 'object') {
-    for (const [ym, val] of Object.entries(raw.savedMonths)) {
-      if (isValidMonthStr(ym)) savedMonths[ym] = toNonNegativeNumber(val, 0);
-    }
-  }
-  return {
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 60) : def.title,
-    income: toNonNegativeNumber(raw.income, def.income),
-    scenarioIncomes: scenarioIncomes.length ? scenarioIncomes : def.scenarioIncomes,
-    targets,
-    baselineLabel: typeof raw.baselineLabel === 'string' && raw.baselineLabel.trim() ? raw.baselineLabel.trim().slice(0, 40) : def.baselineLabel,
-    items,
-    baselineExtras,
-    questions,
-    savedMonths,
-    imported: Boolean(raw.imported),
-  };
+  return { items };
 }
 
 export function normalizeAndMigrateState(raw) {
@@ -375,8 +290,10 @@ export function normalizeAndMigrateState(raw) {
 
   // Profile
   const rawProfile = raw.profile && typeof raw.profile === 'object' ? raw.profile : {};
+  // v6: eski sürümlerin hazır doldurduğu gelir ve plan kalemleri bir kez temizlenir.
+  const isPreV6 = Number(raw.version || 0) < 6;
   const profile = {
-    monthlyFixedIncome: toNonNegativeNumber(rawProfile.monthlyFixedIncome, 0),
+    monthlyFixedIncome: isPreV6 ? 0 : toNonNegativeNumber(rawProfile.monthlyFixedIncome, 0),
     incomePayday: toClampedInt(rawProfile.incomePayday, 1, 31, 1),
     currency: typeof rawProfile.currency === 'string' && rawProfile.currency.trim()
       ? rawProfile.currency.trim().toUpperCase()
@@ -423,89 +340,10 @@ export function normalizeAndMigrateState(raw) {
     ? raw.recurring.map(normalizeRecurring).filter(Boolean)
     : [];
 
-  // Budgets
-  const rawBudgets = raw.budgets && typeof raw.budgets === 'object' ? raw.budgets : {};
-  const categoryLimits = {};
-  if (rawBudgets.categoryLimits && typeof rawBudgets.categoryLimits === 'object' && !Array.isArray(rawBudgets.categoryLimits)) {
-    for (const [catId, val] of Object.entries(rawBudgets.categoryLimits)) {
-      const limitNum = toFiniteNumber(val, 0);
-      if (catId && limitNum > 0) {
-        categoryLimits[catId] = limitNum;
-      }
-    }
-  }
-  const budgets = {
-    monthlyOverallLimit: toNonNegativeNumber(rawBudgets.monthlyOverallLimit, 0),
-    categoryLimits,
-  };
-
   // Savings Goals
   const savingsGoals = Array.isArray(raw.savingsGoals)
     ? raw.savingsGoals.map(normalizeSavingsGoal).filter(Boolean)
     : [];
-
-  // Terea section (supports both v3 `raw.terea` and legacy v1/v2 `{ settings, logs, resisted }`)
-  const rawTerea = raw.terea && typeof raw.terea === 'object' ? raw.terea : {};
-  const rawTereaSettings =
-    rawTerea.settings && typeof rawTerea.settings === 'object'
-      ? rawTerea.settings
-      : (raw.settings && typeof raw.settings === 'object' ? raw.settings : {});
-
-  const tereaSettings = {
-    packPrice: toPositiveNumber(rawTereaSettings.packPrice, 280),
-    sticksPerPack: Math.max(1, toNonNegInt(rawTereaSettings.sticksPerPack, 20) || 20),
-    dailyLimit: toNonNegInt(rawTereaSettings.dailyLimit, 12),
-    baselineDaily: Math.max(1, toNonNegInt(rawTereaSettings.baselineDaily, 25) || 25),
-    includeInFinance: typeof rawTereaSettings.includeInFinance === 'boolean'
-      ? rawTereaSettings.includeInFinance
-      : true,
-  };
-
-  if (Number.isFinite(Number(rawTereaSettings.minWaitMinutes)) && Number(rawTereaSettings.minWaitMinutes) > 0) {
-    tereaSettings.minWaitMinutes = Math.floor(Number(rawTereaSettings.minWaitMinutes));
-  }
-
-  const dailyCounts = {};
-  if (rawTerea.dailyCounts && typeof rawTerea.dailyCounts === 'object' && !Array.isArray(rawTerea.dailyCounts)) {
-    for (const [dateKey, countVal] of Object.entries(rawTerea.dailyCounts)) {
-      if (isValidDateStr(dateKey)) {
-        const countNum = toFiniteNumber(countVal, NaN);
-        if (Number.isFinite(countNum) && countNum >= 0) {
-          dailyCounts[dateKey] = Math.floor(countNum);
-        }
-      }
-    }
-  } else if (Array.isArray(raw.logs)) {
-    // Legacy v1 / v2 migration: group logs by dateStr and sum counts
-    for (const log of raw.logs) {
-      if (!log || typeof log !== 'object') continue;
-      let dateKey = isValidDateStr(log.dateStr) ? log.dateStr : '';
-      if (!dateKey && Number.isFinite(Number(log.timestamp))) {
-        dateKey = getLocalDateStr(new Date(Number(log.timestamp)));
-      }
-      if (!dateKey) continue;
-
-      const entryCount =
-        log.count !== undefined && log.count !== null
-          ? toNonNegInt(log.count, 1)
-          : 1;
-
-      dailyCounts[dateKey] = (dailyCounts[dateKey] || 0) + entryCount;
-    }
-  }
-
-  const terea = {
-    settings: tereaSettings,
-    dailyCounts,
-  };
-
-  // Preserve optional legacy fields if present during migration
-  const legacyResisted = Array.isArray(rawTerea.resisted)
-    ? rawTerea.resisted
-    : (Array.isArray(raw.resisted) ? raw.resisted : null);
-  if (legacyResisted && legacyResisted.length > 0) {
-    terea.resisted = legacyResisted.filter((r) => r && typeof r === 'object');
-  }
 
   return {
     version: STATE_VERSION,
@@ -513,10 +351,8 @@ export function normalizeAndMigrateState(raw) {
     categories,
     transactions,
     recurring,
-    budgets,
     savingsGoals,
-    terea,
-    plan: normalizePlan(raw.plan),
+    plan: isPreV6 ? createDefaultPlan() : normalizePlan(raw.plan),
     createdAt: toPositiveNumber(raw.createdAt, def.createdAt),
     updatedAt: toPositiveNumber(raw.updatedAt, def.updatedAt),
   };
@@ -744,9 +580,8 @@ export function deleteCategory(id) {
   const idx = state.categories.findIndex((c) => c.id === id);
   if (idx === -1) return false;
   state.categories.splice(idx, 1);
-  if (state.budgets.categoryLimits && Object.prototype.hasOwnProperty.call(state.budgets.categoryLimits, id)) {
-    delete state.budgets.categoryLimits[id];
-  }
+  // Silinen kategoriye bağlı plan kalemlerinden bağı kaldır
+  state.plan.items = state.plan.items.map((it) => ({ ...it, categoryIds: it.categoryIds.filter((c) => c !== id) }));
   commit();
   return true;
 }
@@ -816,36 +651,6 @@ export function applyRecurringToMonth(id, ym = selectedMonth) {
   });
 }
 
-export function setOverallBudget(amount) {
-  state.budgets.monthlyOverallLimit = toNonNegativeNumber(amount, 0);
-  commit();
-  return state.budgets.monthlyOverallLimit;
-}
-
-export function setCategoryBudget(categoryId, amount) {
-  if (typeof categoryId !== 'string' || !categoryId.trim()) return 0;
-  const key = categoryId.trim();
-  const num = toNonNegativeNumber(amount, 0);
-  if (num <= 0) {
-    delete state.budgets.categoryLimits[key];
-  } else {
-    state.budgets.categoryLimits[key] = num;
-  }
-  commit();
-  return num;
-}
-
-export function removeCategoryBudget(categoryId) {
-  if (typeof categoryId !== 'string' || !categoryId.trim()) return false;
-  const key = categoryId.trim();
-  if (Object.prototype.hasOwnProperty.call(state.budgets.categoryLimits, key)) {
-    delete state.budgets.categoryLimits[key];
-    commit();
-    return true;
-  }
-  return false;
-}
-
 export function addSavingsGoal(goal) {
   if (!goal || typeof goal !== 'object') return null;
   const normalized = normalizeSavingsGoal({
@@ -898,51 +703,6 @@ export function deleteSavingsGoal(id) {
   return true;
 }
 
-export function setTereaDayCount(dateStr, count) {
-  const safeDate = isValidDateStr(dateStr) ? dateStr : getLocalDateStr();
-  const safeCount = toNonNegInt(count, 0);
-  state.terea.dailyCounts[safeDate] = safeCount;
-  commit();
-  return safeCount;
-}
-
-export function adjustTereaDayCount(dateStr, delta) {
-  const safeDate = isValidDateStr(dateStr) ? dateStr : getLocalDateStr();
-  const current = toNonNegInt(state.terea.dailyCounts[safeDate], 0);
-  const safeDelta = Math.trunc(toFiniteNumber(delta, 0));
-  const next = Math.max(0, current + safeDelta);
-  state.terea.dailyCounts[safeDate] = next;
-  commit();
-  return next;
-}
-
-export function updateTereaSettings(partial) {
-  if (!partial || typeof partial !== 'object') return state.terea.settings;
-  const next = { ...state.terea.settings };
-  if (partial.packPrice !== undefined) {
-    next.packPrice = toPositiveNumber(partial.packPrice, next.packPrice);
-  }
-  if (partial.sticksPerPack !== undefined) {
-    next.sticksPerPack = Math.max(1, toNonNegInt(partial.sticksPerPack, next.sticksPerPack) || next.sticksPerPack);
-  }
-  if (partial.dailyLimit !== undefined) {
-    next.dailyLimit = toNonNegInt(partial.dailyLimit, next.dailyLimit);
-  }
-  if (partial.baselineDaily !== undefined) {
-    next.baselineDaily = Math.max(1, toNonNegInt(partial.baselineDaily, next.baselineDaily) || next.baselineDaily);
-  }
-  if (partial.includeInFinance !== undefined) {
-    next.includeInFinance = Boolean(partial.includeInFinance);
-  }
-  if (partial.minWaitMinutes !== undefined) {
-    const minWait = toPositiveNumber(partial.minWaitMinutes, 0);
-    if (minWait > 0) next.minWaitMinutes = Math.floor(minWait);
-  }
-  state.terea.settings = next;
-  commit();
-  return state.terea.settings;
-}
-
 // ============================================================================
 // BÜTÇE PLANI
 // ============================================================================
@@ -960,51 +720,20 @@ export function updatePlanItem(id, partial) {
 }
 
 export function addPlanItem(item = {}) {
-  const items = [...state.plan.items, {
-    id: generateId('p'),
+  const id = generateId('p');
+  updatePlan({ items: [...state.plan.items, {
+    id,
     name: item.name || 'Yeni kalem',
     group: item.group || 'want',
     amount: item.amount || 0,
-    baseline: null,
     categoryIds: item.categoryIds || [],
-  }];
-  return updatePlan({ items });
+    weekly: Boolean(item.weekly),
+  }] });
+  return id;
 }
 
 export function deletePlanItem(id) {
   return updatePlan({ items: state.plan.items.filter((it) => it.id !== id) });
-}
-
-export function setPlanMonthSaved(ym, amount) {
-  const savedMonths = { ...state.plan.savedMonths };
-  if (amount === null || amount === undefined) {
-    delete savedMonths[ym];
-  } else {
-    savedMonths[ym] = toNonNegativeNumber(amount, 0);
-  }
-  return updatePlan({ savedMonths });
-}
-
-export function replacePlan(rawPlan) {
-  state.plan = normalizePlan({ ...rawPlan, savedMonths: { ...state.plan.savedMonths, ...(rawPlan?.savedMonths || {}) } });
-  commit();
-  return state.plan;
-}
-
-/** Plan kalemlerini Hedefler sayfasındaki kategori limitlerine ve sabit gelire yazar. */
-export function applyPlanToBudgets() {
-  const categoryLimits = { ...state.budgets.categoryLimits };
-  let overall = 0;
-  for (const it of state.plan.items) {
-    overall += it.amount;
-    const primary = it.categoryIds[0];
-    if (!primary) continue;
-    if (it.amount > 0) categoryLimits[primary] = it.amount;
-    else delete categoryLimits[primary];
-  }
-  state.budgets = { monthlyOverallLimit: overall, categoryLimits };
-  state.profile = { ...state.profile, monthlyFixedIncome: state.plan.income };
-  commit();
 }
 
 export function resetAllData() {
@@ -1017,186 +746,9 @@ export function resetAllData() {
 // COMPUTED SELECTORS (EXPORTED)
 // ============================================================================
 
-export function getTereaStickPrice(targetState = state) {
-  const s = targetState?.terea?.settings || {};
-  const packPrice = toPositiveNumber(s.packPrice, 280);
-  const sticksPerPack = Math.max(1, toNonNegInt(s.sticksPerPack, 20) || 20);
-  return packPrice / sticksPerPack;
-}
-
-export function getTereaDayStats(dateStr, targetState = state) {
-  const safeDate = isValidDateStr(dateStr) ? dateStr : getLocalDateStr();
-  const s = targetState?.terea?.settings || {};
-  const counts = targetState?.terea?.dailyCounts || {};
-  const isTracked = Object.prototype.hasOwnProperty.call(counts, safeDate);
-  const count = isTracked ? toNonNegInt(counts[safeDate], 0) : 0;
-  const stickPrice = getTereaStickPrice(targetState);
-  const limit = toNonNegInt(s.dailyLimit, 12);
-  const baselineDaily = Math.max(1, toNonNegInt(s.baselineDaily, 25) || 25);
-
-  const burned = count * stickPrice;
-  const baselineCost = baselineDaily * stickPrice;
-  const saved = Math.max(0, (baselineDaily - count) * stickPrice);
-  const vsBaselineDelta = baselineCost - burned;
-  const netProfitLoss = saved - burned;
-
-  return {
-    dateStr: safeDate,
-    isTracked,
-    count,
-    burned,
-    saved,
-    netProfitLoss,
-    baselineCost,
-    vsBaselineDelta,
-    limit,
-    overLimit: count > limit,
-    nicotineMg: Number((count * 0.5).toFixed(1)),
-    nicotineIntenseMg: Number((count * 1.2).toFixed(1)),
-  };
-}
-
-export function getTereaMonthStats(ym = selectedMonth, targetState = state) {
-  const safeYm = isValidMonthStr(ym) ? ym : getCurrentMonthStr();
-  const monthDays = getMonthDays(safeYm);
-  const s = targetState?.terea?.settings || {};
-  const counts = targetState?.terea?.dailyCounts || {};
-  const stickPrice = getTereaStickPrice(targetState);
-  const sticksPerPack = Math.max(1, toNonNegInt(s.sticksPerPack, 20) || 20);
-  const baselineDaily = Math.max(1, toNonNegInt(s.baselineDaily, 25) || 25);
-
-  let totalSticks = 0;
-  let trackedDays = 0;
-
-  const dailySeries = monthDays.map((dateStr) => {
-    const isTracked = Object.prototype.hasOwnProperty.call(counts, dateStr);
-    const count = isTracked ? toNonNegInt(counts[dateStr], 0) : 0;
-    if (isTracked) trackedDays += 1;
-    totalSticks += count;
-
-    const burned = count * stickPrice;
-    const saved = isTracked ? Math.max(0, (baselineDaily - count) * stickPrice) : 0;
-
-    return {
-      dateStr,
-      count,
-      burned,
-      saved,
-      isTracked,
-    };
-  });
-
-  const avgDaily = trackedDays > 0 ? totalSticks / trackedDays : 0;
-  const totalBurned = totalSticks * stickPrice;
-  const totalSavedVsBaseline = trackedDays > 0
-    ? Math.max(0, (trackedDays * baselineDaily - totalSticks) * stickPrice)
-    : 0;
-
-  const monthlyProjectedBurn = avgDaily * stickPrice * 30;
-  const yearlyProjectedBurn = avgDaily * stickPrice * 365;
-  const yearlyProjectedSavings = trackedDays > 0
-    ? Math.max(0, (baselineDaily - avgDaily) * stickPrice * 365)
-    : 0;
-  const packsUsed = Number((totalSticks / sticksPerPack).toFixed(2));
-
-  return {
-    ym: safeYm,
-    totalSticks,
-    trackedDays,
-    avgDaily,
-    totalBurned,
-    totalSavedVsBaseline,
-    monthlyProjectedBurn,
-    yearlyProjectedBurn,
-    yearlyProjectedSavings,
-    packsUsed,
-    dailySeries,
-  };
-}
-
-export function getTereaLastNDays(n = 7, targetState = state) {
-  const daysNum = Math.max(1, toNonNegInt(n, 7) || 7);
-  const result = [];
-  const today = new Date();
-
-  for (let i = daysNum - 1; i >= 0; i--) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
-    const dateStr = getLocalDateStr(d);
-    const dayStats = getTereaDayStats(dateStr, targetState);
-    result.push({
-      dateStr,
-      dayLabel: TURKISH_SHORT_DAYS[d.getDay()],
-      shortDate: `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`,
-      count: dayStats.count,
-      burned: dayStats.burned,
-      saved: dayStats.saved,
-      limit: dayStats.limit,
-      isTracked: dayStats.isTracked,
-    });
-  }
-
-  return result;
-}
-
-export function getTereaAllTimeStats(targetState = state) {
-  const s = targetState?.terea?.settings || {};
-  const counts = targetState?.terea?.dailyCounts || {};
-  const stickPrice = getTereaStickPrice(targetState);
-  const limit = toNonNegInt(s.dailyLimit, 12);
-  const baselineDaily = Math.max(1, toNonNegInt(s.baselineDaily, 25) || 25);
-
-  const entries = Object.entries(counts)
-    .filter(([k]) => isValidDateStr(k))
-    .map(([dateStr, val]) => [dateStr, toNonNegInt(val, 0)])
-    .sort(([a], [b]) => a.localeCompare(b));
-
-  const activeDays = entries.length;
-  let totalSticks = 0;
-  let bestDay = null;
-
-  for (const [dateStr, count] of entries) {
-    totalSticks += count;
-    if (!bestDay || count < bestDay.count || (count === bestDay.count && dateStr > bestDay.dateStr)) {
-      bestDay = { dateStr, count };
-    }
-  }
-
-  const totalBurned = totalSticks * stickPrice;
-  const totalSavedVsBaseline = activeDays > 0
-    ? Math.max(0, (activeDays * baselineDaily - totalSticks) * stickPrice)
-    : 0;
-
-  // Calculate consecutive streak under/equal limit ending today (or yesterday if today not tracked yet)
-  let currentStreakUnderLimit = 0;
-  const now = new Date();
-  const todayStr = getLocalDateStr(now);
-  const hasToday = Object.prototype.hasOwnProperty.call(counts, todayStr);
-  let cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-  if (!hasToday) {
-    cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  }
-
-  while (true) {
-    const key = getLocalDateStr(cursor);
-    if (!Object.prototype.hasOwnProperty.call(counts, key)) break;
-    const dayCount = toNonNegInt(counts[key], 0);
-    if (dayCount <= limit) {
-      currentStreakUnderLimit += 1;
-      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
-    } else {
-      break;
-    }
-  }
-
-  return {
-    totalSticks,
-    activeDays,
-    totalBurned,
-    totalSavedVsBaseline,
-    bestDay,
-    currentStreakUnderLimit,
-  };
+/** Plan kaleminin bu ayki gerçek harcaması: bağlı kategorilerin toplamı. */
+export function getPlanItemActual(item, spentByCategory) {
+  return (item?.categoryIds || []).reduce((sum, c) => sum + (spentByCategory.get(c) || 0), 0);
 }
 
 export function getMonthFinanceSummary(ym = selectedMonth, targetState = state) {
@@ -1204,38 +756,34 @@ export function getMonthFinanceSummary(ym = selectedMonth, targetState = state) 
   const monthPrefix = `${safeYm}-`;
   const monthDays = getMonthDays(safeYm);
   const currentYm = getCurrentMonthStr();
+  const isCurrentMonth = safeYm === currentYm;
+  const remainingDays = isCurrentMonth ? Math.max(1, monthDays.length - new Date().getDate() + 1) : 0;
 
   const fixedIncome = toNonNegativeNumber(targetState?.profile?.monthlyFixedIncome, 0);
-  const includeTerea = Boolean(targetState?.terea?.settings?.includeInFinance);
-
   const transactions = Array.isArray(targetState?.transactions) ? targetState.transactions : [];
   const categories = Array.isArray(targetState?.categories) ? targetState.categories : DEFAULT_CATEGORIES;
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
-  const categoryLimits = targetState?.budgets?.categoryLimits || {};
-  const monthlyOverallLimit = toNonNegativeNumber(targetState?.budgets?.monthlyOverallLimit, 0);
+  const planItems = Array.isArray(targetState?.plan?.items) ? targetState.plan.items : [];
+  const planTotal = planItems.reduce((sum, it) => sum + toNonNegativeNumber(it.amount, 0), 0);
 
   let extraIncome = 0;
-  let expenseTransactionsTotal = 0;
-
+  let totalExpense = 0;
   const dayTotals = new Map();
   for (let i = 0; i < monthDays.length; i++) {
     dayTotals.set(monthDays[i], { day: i + 1, dateStr: monthDays[i], expense: 0, income: 0 });
   }
-
   const catTotals = new Map();
 
   for (const tx of transactions) {
     if (!tx || typeof tx.dateStr !== 'string' || !tx.dateStr.startsWith(monthPrefix)) continue;
     const amt = toNonNegativeNumber(tx.amount, 0);
     const dayBucket = dayTotals.get(tx.dateStr);
-
     if (tx.type === 'income') {
       extraIncome += amt;
       if (dayBucket) dayBucket.income += amt;
     } else {
-      expenseTransactionsTotal += amt;
+      totalExpense += amt;
       if (dayBucket) dayBucket.expense += amt;
-
       const catId = tx.categoryId || 'diger_gider';
       const existing = catTotals.get(catId) || { total: 0, count: 0 };
       existing.total += amt;
@@ -1244,43 +792,18 @@ export function getMonthFinanceSummary(ym = selectedMonth, targetState = state) 
     }
   }
 
-  const tereaMonth = getTereaMonthStats(safeYm, targetState);
-  const tereaExpense = includeTerea ? tereaMonth.totalBurned : 0;
-
-  if (includeTerea && tereaExpense > 0) {
-    for (const d of tereaMonth.dailySeries) {
-      if (d.burned > 0) {
-        const dayBucket = dayTotals.get(d.dateStr);
-        if (dayBucket) dayBucket.expense += d.burned;
-      }
-    }
-  }
-
   const totalIncome = fixedIncome + extraIncome;
-  const totalExpense = expenseTransactionsTotal + tereaExpense;
   const netBalance = totalIncome - totalExpense;
-  const savingsRate = totalIncome > 0
-    ? Math.round(((totalIncome - totalExpense) / totalIncome) * 100)
-    : 0;
+  const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
 
-  let dailySafeSpend = 0;
-  if (safeYm === currentYm) {
-    const todayDay = new Date().getDate();
-    const remainingDays = Math.max(1, monthDays.length - todayDay + 1);
-    dailySafeSpend = Math.max(0, netBalance / remainingDays);
-  } else {
-    dailySafeSpend = netBalance / Math.max(1, monthDays.length);
-  }
+  // Günlük harcama hakkı yalnızca içinde bulunulan ay için anlamlı.
+  // Plan varsa plan kalanı, yoksa net bakiye kalan günlere bölünür.
+  const spendRoom = planTotal > 0 ? planTotal - totalExpense : netBalance;
+  const dailySafeSpend = isCurrentMonth ? Math.max(0, spendRoom / remainingDays) : 0;
 
   const categoryBreakdown = [];
   for (const [catId, agg] of catTotals.entries()) {
-    const meta = categoryMap.get(catId) || {
-      id: catId,
-      name: 'Diğer Gider',
-      color: '#64748B',
-      icon: 'tag',
-    };
-    const limit = toNonNegativeNumber(categoryLimits[catId], 0);
+    const meta = categoryMap.get(catId) || { name: 'Diğer Gider', color: '#64748B', icon: 'tag' };
     categoryBreakdown.push({
       categoryId: catId,
       name: meta.name,
@@ -1289,180 +812,118 @@ export function getMonthFinanceSummary(ym = selectedMonth, targetState = state) 
       total: agg.total,
       count: agg.count,
       pct: totalExpense > 0 ? Math.round((agg.total / totalExpense) * 100) : 0,
-      limit,
-      limitPct: limit > 0 ? Math.round((agg.total / limit) * 100) : 0,
-      isTerea: false,
     });
   }
-
-  if (includeTerea && tereaExpense > 0) {
-    const tereaLimit = toNonNegativeNumber(categoryLimits.terea, 0);
-    categoryBreakdown.push({
-      categoryId: 'terea',
-      name: 'Terea Silver',
-      color: '#E11D48',
-      icon: 'flame',
-      total: tereaExpense,
-      count: tereaMonth.totalSticks,
-      pct: totalExpense > 0 ? Math.round((tereaExpense / totalExpense) * 100) : 0,
-      limit: tereaLimit,
-      limitPct: tereaLimit > 0 ? Math.round((tereaExpense / tereaLimit) * 100) : 0,
-      isTerea: true,
-    });
-  }
-
   categoryBreakdown.sort((a, b) => b.total - a.total);
 
-  const dailyExpenses = Array.from(dayTotals.values());
+  const spentByCategory = new Map([...catTotals.entries()].map(([k, v]) => [k, v.total]));
+  const planStatus = planItems
+    .filter((it) => it.amount > 0 && it.categoryIds.length > 0)
+    .map((it) => {
+      const actual = getPlanItemActual(it, spentByCategory);
+      return { id: it.id, name: it.name, limit: it.amount, actual, pct: Math.round((actual / it.amount) * 100) };
+    })
+    .sort((a, b) => b.pct - a.pct);
 
-  // Previous month comparison
-  const prevYm = getPrevMonthStr(safeYm);
-  const prevPrefix = `${prevYm}-`;
-  let prevTxExpense = 0;
+  const prevPrefix = `${getPrevMonthStr(safeYm)}-`;
+  let prevMonthExpense = 0;
   for (const tx of transactions) {
     if (tx && tx.type === 'expense' && typeof tx.dateStr === 'string' && tx.dateStr.startsWith(prevPrefix)) {
-      prevTxExpense += toNonNegativeNumber(tx.amount, 0);
+      prevMonthExpense += toNonNegativeNumber(tx.amount, 0);
     }
   }
-  const prevTereaMonth = getTereaMonthStats(prevYm, targetState);
-  const prevMonthExpense = prevTxExpense + (includeTerea ? prevTereaMonth.totalBurned : 0);
   const momChangePct = prevMonthExpense > 0
     ? Math.round(((totalExpense - prevMonthExpense) / prevMonthExpense) * 100)
     : null;
 
-  const recurringList = Array.isArray(targetState?.recurring) ? targetState.recurring : [];
-  const recurringMonthlyTotal = recurringList
-    .filter((r) => r && r.active && r.type === 'expense')
-    .reduce((sum, r) => sum + toNonNegativeNumber(r.amount, 0), 0);
-
-  // Build 2-4 actionable Turkish insights
   const insights = [];
-
-  if (monthlyOverallLimit > 0 && totalExpense > monthlyOverallLimit) {
-    const over = totalExpense - monthlyOverallLimit;
+  if (planTotal > 0 && totalExpense > planTotal) {
     insights.push({
       tone: 'danger',
-      title: 'Aylık Bütçe Limiti Aşıldı',
-      detail: `${formatCurrencyInline(monthlyOverallLimit)} hedefinin ${formatCurrencyInline(over)} üzerindesin.`,
+      title: 'Bütçe aşıldı',
+      detail: `${formatCurrencyInline(planTotal)} planın ${formatCurrencyInline(totalExpense - planTotal)} üzerindesin.`,
     });
-  } else if (monthlyOverallLimit > 0 && totalExpense >= monthlyOverallLimit * 0.8) {
-    const pctUsed = Math.round((totalExpense / monthlyOverallLimit) * 100);
-    const left = Math.max(0, monthlyOverallLimit - totalExpense);
+  } else if (planTotal > 0 && totalExpense >= planTotal * 0.8) {
     insights.push({
       tone: 'warn',
-      title: `Bütçenin %${pctUsed}'i Kullanıldı`,
-      detail: `Aylık hedefine ${formatCurrencyInline(left)} kaldı.`,
+      title: `Bütçenin %${Math.round((totalExpense / planTotal) * 100)}'i kullanıldı`,
+      detail: `Planda ${formatCurrencyInline(planTotal - totalExpense)} kaldı.`,
     });
   } else if (totalIncome > 0 && netBalance < 0) {
     insights.push({
       tone: 'danger',
-      title: 'Aylık Bütçe Açığı',
-      detail: `Giderlerin gelirini ${formatCurrencyInline(Math.abs(netBalance))} aştı.`,
+      title: 'Gider geliri aştı',
+      detail: `Bu ay ${formatCurrencyInline(-netBalance)} açıktasın.`,
     });
-  } else if (totalIncome > 0 && safeYm === currentYm) {
-    const todayDay = new Date().getDate();
-    const remainingDays = Math.max(1, monthDays.length - todayDay + 1);
+  } else if (isCurrentMonth && spendRoom > 0) {
     insights.push({
       tone: 'good',
-      title: `Günlük Güvenli Harcama: ${formatCurrencyInline(dailySafeSpend)}`,
-      detail: `Kalan ${remainingDays} gün boyunca bu hızda kalırsan bütçen dengede kalır.`,
+      title: `Günde ${formatCurrencyInline(dailySafeSpend)} harcayabilirsin`,
+      detail: `Kalan ${remainingDays} gün için ${planTotal > 0 ? 'plandaki' : 'gelirden kalan'} pay.`,
     });
-  } else {
+  } else if (fixedIncome <= 0) {
     insights.push({
       tone: 'info',
-      title: 'Aylık Gelir & Hedef Tanımla',
-      detail: 'Sabit gelirini ve aylık bütçe limitini girerek günlük harcama hakkını takip et.',
+      title: 'Gelirini gir',
+      detail: 'Bütçe sayfasında aylık gelirini ve harcama kalemlerini gir, takip otomatik başlar.',
     });
   }
 
-  const exceededCategory = categoryBreakdown.find((c) => c.limit > 0 && c.total > c.limit);
-  const warningCategory = !exceededCategory
-    ? categoryBreakdown.find((c) => c.limit > 0 && c.limitPct >= 80)
-    : null;
-
-  if (exceededCategory) {
+  const overItem = planStatus.find((p) => p.actual > p.limit);
+  const nearItem = !overItem ? planStatus.find((p) => p.pct >= 80) : null;
+  if (overItem) {
     insights.push({
       tone: 'danger',
-      title: `${exceededCategory.name} Limiti Aşıldı`,
-      detail: `${formatCurrencyInline(exceededCategory.limit)} limitine karşı ${formatCurrencyInline(exceededCategory.total)} harcandı (%${exceededCategory.limitPct}).`,
+      title: `${overItem.name} aşıldı`,
+      detail: `${formatCurrencyInline(overItem.limit)} plana karşı ${formatCurrencyInline(overItem.actual)} harcandı.`,
     });
-  } else if (warningCategory) {
+  } else if (nearItem) {
     insights.push({
       tone: 'warn',
-      title: `${warningCategory.name} Sınıra Yakın`,
-      detail: `Kategori limitinin %${warningCategory.limitPct}'ine ulaştın (${formatCurrencyInline(warningCategory.total)}).`,
+      title: `${nearItem.name} sınıra yakın`,
+      detail: `Planın %${nearItem.pct}'i harcandı (${formatCurrencyInline(nearItem.actual)}).`,
     });
   } else if (categoryBreakdown.length > 0) {
     const top = categoryBreakdown[0];
     insights.push({
-      tone: top.isTerea ? 'warn' : 'info',
-      title: `En Büyük Gider: ${top.name}`,
-      detail: `Toplam harcamanın %${top.pct}'ini (${formatCurrencyInline(top.total)}) oluşturuyor.`,
+      tone: 'info',
+      title: `En büyük gider: ${top.name}`,
+      detail: `Harcamanın %${top.pct}'i (${formatCurrencyInline(top.total)}).`,
     });
   }
 
-  if (momChangePct !== null) {
-    if (momChangePct > 10) {
-      insights.push({
-        tone: 'warn',
-        title: `Geçen Aya Göre %${momChangePct} Artış`,
-        detail: `Önceki ay ${formatCurrencyInline(prevMonthExpense)} olan giderin bu ay ${formatCurrencyInline(totalExpense)}.`,
-      });
-    } else if (momChangePct < -5) {
-      insights.push({
-        tone: 'good',
-        title: `Geçen Aya Göre %${Math.abs(momChangePct)} Tasarruf`,
-        detail: `Önceki aya kıyasla ${formatCurrencyInline(prevMonthExpense - totalExpense)} daha az harcadın.`,
-      });
-    }
-  } else if (recurringMonthlyTotal > 0) {
+  if (momChangePct !== null && momChangePct > 10) {
     insights.push({
-      tone: 'info',
-      title: `Sabit Gider Yükü: ${formatCurrencyInline(recurringMonthlyTotal)}`,
-      detail: 'Aktif düzenli ödemelerinin aylık toplam tutarı.',
+      tone: 'warn',
+      title: `Geçen aya göre %${momChangePct} fazla`,
+      detail: `Geçen ay ${formatCurrencyInline(prevMonthExpense)}, bu ay ${formatCurrencyInline(totalExpense)}.`,
     });
-  }
-
-  if (tereaMonth.trackedDays > 0) {
-    if (tereaMonth.totalSavedVsBaseline > 0) {
-      insights.push({
-        tone: 'good',
-        title: `Terea Tasarrufu: +${formatCurrencyInline(tereaMonth.totalSavedVsBaseline)}`,
-        detail: `${tereaMonth.trackedDays} günde ${tereaMonth.totalSticks} dal (${formatCurrencyInline(tereaMonth.totalBurned)} maliyet).`,
-      });
-    } else if (tereaMonth.totalBurned > 0) {
-      insights.push({
-        tone: 'warn',
-        title: `Terea Maliyeti: ${formatCurrencyInline(tereaMonth.totalBurned)}`,
-        detail: `${tereaMonth.trackedDays} takip gününde ortalama ${tereaMonth.avgDaily.toFixed(1)} dal/gün.`,
-      });
-    }
-  } else if (insights.length < 2) {
+  } else if (momChangePct !== null && momChangePct < -5) {
     insights.push({
-      tone: 'info',
-      title: 'Terea Tüketim Takibi Hazır',
-      detail: 'Günlük dal sayını girerek bütçene ve yıllık projeksiyonuna etkisini gör.',
+      tone: 'good',
+      title: `Geçen aya göre %${Math.abs(momChangePct)} az`,
+      detail: `Geçen aydan ${formatCurrencyInline(prevMonthExpense - totalExpense)} daha az harcadın.`,
     });
   }
 
   return {
     ym: safeYm,
+    isCurrentMonth,
+    remainingDays,
     fixedIncome,
     extraIncome,
     totalIncome,
-    expenseTransactionsTotal,
-    tereaExpense,
     totalExpense,
     netBalance,
     savingsRate,
     dailySafeSpend,
     categoryBreakdown,
-    dailyExpenses,
+    dailyExpenses: Array.from(dayTotals.values()),
     prevMonthExpense,
     momChangePct,
-    recurringMonthlyTotal,
-    overallBudgetLimit: monthlyOverallLimit,
-    overallBudgetPct: monthlyOverallLimit > 0 ? Math.round((totalExpense / monthlyOverallLimit) * 100) : 0,
-    insights: insights.slice(0, 4),
+    planTotal,
+    planStatus,
+    planPct: planTotal > 0 ? Math.round((totalExpense / planTotal) * 100) : 0,
+    insights: insights.slice(0, 3),
   };
 }
