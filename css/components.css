@@ -1,7 +1,7 @@
 /* ==========================================================================
-   COMPONENTS — BÜTÇE & TEREA
+   COMPONENTS — BÜTÇE
    Tactile Cards, KPI Tiles, Buttons, Forms, Switches, Chips, Badges,
-   Progress, Transactions, Terea Hero Stepper, Charts, Modals & Toasts
+   Progress, Transactions, Charts, Modals & Toasts
    ========================================================================== */
 
 /* ==========================================================================
@@ -843,174 +843,6 @@
 }
 
 /* ==========================================================================
-   TEREA HERO STEPPER & QUOTA TRACKER
-   ========================================================================== */
-.terea-hero {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.terea-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  flex-wrap: wrap;
-}
-
-.stepper-btn {
-  min-width: 56px;
-  height: 56px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  background-color: var(--bg-surface-2);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-md);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-sm), var(--highlight-top);
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-spring),
-    color var(--duration-fast) var(--ease-out);
-}
-
-.stepper-btn:hover:not(:disabled) {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--accent-primary-border);
-  transform: translateY(-1px);
-}
-
-.stepper-btn:active:not(:disabled) {
-  transform: scale(0.93);
-}
-
-.stepper-btn.is-add {
-  background-color: var(--accent-expense-soft);
-  border-color: var(--accent-expense-border);
-  color: var(--accent-expense);
-}
-
-.stepper-btn.is-add:hover:not(:disabled) {
-  background-color: var(--accent-expense);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-.stepper-input {
-  width: 120px;
-  height: 68px;
-  text-align: center;
-  background-color: var(--bg-input);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-  font-size: var(--text-3xl);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--text-primary);
-  transition:
-    border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
-}
-
-.stepper-input:focus {
-  outline: none;
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-primary-soft);
-}
-
-/* Remove native number spinner arrows cleanly */
-.stepper-input::-webkit-inner-spin-button,
-.stepper-input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.stepper-input {
-  -moz-appearance: textfield;
-}
-
-.quota-segments {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10px, 1fr));
-  gap: 5px;
-  width: 100%;
-}
-
-.quota-segment {
-  height: 10px;
-  border-radius: var(--radius-full);
-  background-color: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.quota-segment.is-filled {
-  background-color: var(--accent-income);
-  border-color: transparent;
-}
-
-.quota-segment.is-warn {
-  background-color: var(--accent-warn);
-  border-color: transparent;
-}
-
-.quota-segment.is-over {
-  background-color: var(--accent-expense);
-  border-color: transparent;
-}
-
-.preset-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.preset-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
-  text-align: left;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.preset-card:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-strong);
-}
-
-.preset-card.is-active {
-  background-color: var(--accent-primary-soft);
-  border-color: var(--accent-primary-border);
-}
-
-/* ==========================================================================
    INSIGHTS & BANNERS
    ========================================================================== */
 .banner-cta {
@@ -1338,19 +1170,23 @@
   .tx-actions {
     opacity: 1;
   }
+}
 
-  .terea-hero {
-    padding: var(--space-4);
-  }
-
-  .stepper-btn {
-    min-width: 48px;
-    height: 48px;
-  }
-
-  .stepper-input {
-    width: 96px;
-    height: 58px;
-    font-size: var(--text-2xl);
-  }
+/* Ayarlar: katlanabilir gelişmiş bölüm */
+.settings-advanced > summary {
+  list-style: none;
+}
+.settings-advanced > summary::-webkit-details-marker {
+  display: none;
+}
+.settings-advanced > summary::after {
+  content: '▸';
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+.settings-advanced[open] > summary::after {
+  transform: rotate(90deg);
+}
+.settings-advanced:not([open]) > summary #settingsCloudPill {
+  display: none;
 }

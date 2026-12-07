@@ -328,26 +328,11 @@
   font-style: normal;
   color: var(--retro-magenta);
 }
-.plan-hero-leader {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 14px;
-  font-size: var(--text-base);
-  color: var(--retro-ink);
-  max-width: 560px;
-}
-.plan-hero-leader .dots {
-  flex: 1;
-  border-bottom: 2px dotted var(--retro-ink);
-  transform: translateY(-4px);
-}
 .plan-hero-cta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Plan bileşenleri */
 [data-theme="retro"] .plan-stack { height: 18px; border: 2px solid var(--retro-ink); border-radius: 0; background: #fff; gap: 0; }
 [data-theme="retro"] .plan-stack > span + span { border-left: 2px solid var(--retro-ink); }
-[data-theme="retro"] .plan-mix-label { font-family: var(--font-label); font-size: 18px; color: var(--retro-ink); font-weight: 400; }
 [data-theme="retro"] .plan-mix-row { border-left: 2px dashed var(--retro-ink); padding-left: 10px; }
 
 [data-theme="retro"] .plan-table th,
@@ -370,30 +355,11 @@
 }
 [data-theme="retro"] .plan-group-row td strong { font-weight: 400; color: #fff; }
 [data-theme="retro"] .plan-group-row td .mono { color: #f4c4d1; }
-[data-theme="retro"] .plan-save-row td { background: var(--retro-sage); color: var(--retro-ink); }
-[data-theme="retro"] .plan-group-row.plan-save-row td { font-family: var(--font-sans); font-size: var(--text-sm); }
-[data-theme="retro"] .plan-group-row.plan-save-row td strong { color: var(--retro-ink); font-weight: 700; }
-[data-theme="retro"] .plan-save-row .plan-item-note { color: var(--retro-ink); }
-[data-theme="retro"] .plan-table tr.is-main td { background: var(--retro-pink-pale); }
 [data-theme="retro"] .legend-dot { border-radius: 0; outline: 1.5px solid var(--retro-ink); }
 
 [data-theme="retro"] .plan-week-item { border-left: 2px dashed var(--retro-ink); padding-left: 10px; }
 [data-theme="retro"] .plan-week-name { font-family: var(--font-display); font-size: var(--text-md); letter-spacing: -0.02em; }
 
-[data-theme="retro"] .plan-callout {
-  background: var(--retro-ink);
-  color: #fff;
-  border: 2px solid var(--retro-ink);
-  border-radius: 0;
-}
-[data-theme="retro"] .plan-callout > svg { color: #ffd08a; }
-[data-theme="retro"] .plan-saved-note { border: 2px solid var(--retro-ink); background: var(--retro-sage); border-radius: 0; }
-[data-theme="retro"] .plan-saved-note > svg { color: var(--retro-ink); }
-[data-theme="retro"] .plan-qlist li { background: transparent; border: 2px dashed var(--retro-ink); border-radius: 0; }
-[data-theme="retro"] .plan-save-banner { background: var(--retro-sage); }
-[data-theme="retro"] .plan-banner-title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: -0.035em; }
-[data-theme="retro"] .plan-banner-sub { color: var(--retro-ink); }
-[data-theme="retro"] .plan-target-input { border-bottom: 2px dashed var(--retro-ink); }
 [data-theme="retro"] .plan-badge { font-size: 14px; padding: 0 5px; }
 
 /* Noktalı iç alanlar: karşılaştırma ve senaryo kartları */

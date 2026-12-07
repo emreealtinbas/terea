@@ -1,7 +1,7 @@
 /**
  * UI Utilities, Turkish Formatters, SVG Icon Library, Animated Counter,
  * Accessible Modal Manager, Toast System & Empty State Builder
- * Zero-dependency ES Module — Bütçe & Terea
+ * Zero-dependency ES Module — Bütçe
  */
 
 const TR_MONTH_NAMES = [
@@ -287,7 +287,7 @@ export const CATEGORY_ICON_OPTIONS = [
   { id: 'briefcase', label: 'İş & Maaş' },
   { id: 'trending', label: 'Yatırım' },
   { id: 'gift', label: 'Hediye' },
-  { id: 'flame', label: 'Terea' },
+  { id: 'flame', label: 'Alev' },
   { id: 'wallet', label: 'Cüzdan' },
   { id: 'target', label: 'Hedef' },
   { id: 'tag', label: 'Diğer' },

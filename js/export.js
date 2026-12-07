@@ -9,9 +9,6 @@ import {
   getSelectedMonth,
   getLocalDateStr,
   getCurrentMonthStr,
-  getTereaStickPrice,
-  getTereaDayStats,
-  getTereaMonthStats,
   getMonthFinanceSummary,
   normalizeAndMigrateState,
 } from './state.js';
@@ -96,7 +93,6 @@ export function exportTransactionsCSV(options = {}) {
   const {
     scope = 'month',
     ym = getSelectedMonth() || getCurrentMonthStr(),
-    includeTerea = true,
   } = options || {};
 
   const state = getState();
@@ -124,28 +120,6 @@ export function exportTransactionsCSV(options = {}) {
       paymentMethod: payLabel,
       note: tx.note || '',
     });
-  }
-
-  if (includeTerea && state.terea?.settings?.includeInFinance !== false) {
-    const counts = state.terea?.dailyCounts || {};
-    const stickPrice = getTereaStickPrice(state);
-
-    for (const [dateStr, rawCount] of Object.entries(counts)) {
-      if (safeScope === 'month' && !dateStr.startsWith(monthPrefix)) {
-        continue;
-      }
-      const count = Math.max(0, Math.floor(Number(rawCount) || 0));
-      if (count <= 0) continue;
-
-      rows.push({
-        dateStr,
-        typeLabel: 'Gider',
-        category: 'Terea Silver',
-        amount: count * stickPrice,
-        paymentMethod: 'Otomatik (Terea)',
-        note: `${count} dal tüketim`,
-      });
-    }
   }
 
   rows.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
@@ -176,54 +150,13 @@ export function exportTransactionsCSV(options = {}) {
 }
 
 // ============================================================================
-// 2. TEREA DAILY RECORDS CSV EXPORT
-// ============================================================================
-
-export function exportTereaCSV() {
-  const state = getState();
-  const counts = state.terea?.dailyCounts || {};
-  const dates = Object.keys(counts).sort((a, b) => b.localeCompare(a));
-
-  const header = [
-    'Tarih',
-    'İçilen Dal',
-    'Günlük Limit',
-    'Harcanan (TL)',
-    'Eski Alışkanlığa Göre Kâr/Zarar (TL)',
-  ];
-
-  const lines = [header.map(escapeCsvField).join(';')];
-
-  for (const dateStr of dates) {
-    const dayStats = getTereaDayStats(dateStr, state);
-    lines.push([
-      escapeCsvField(dateStr),
-      escapeCsvField(dayStats.count),
-      escapeCsvField(dayStats.limit),
-      escapeCsvField(formatNumberCsv(dayStats.burned)),
-      escapeCsvField(formatNumberCsv(dayStats.vsBaselineDelta)),
-    ].join(';'));
-  }
-
-  const csvBody = '\uFEFF' + lines.join('\r\n');
-  const filename = `terea-takip-${getLocalDateStr()}.csv`;
-  triggerFileDownload(csvBody, filename, 'text/csv;charset=utf-8;');
-
-  return {
-    ok: true,
-    filename,
-    rowCount: dates.length,
-  };
-}
-
-// ============================================================================
 // 3. FULL JSON BACKUP EXPORT & IMPORT (SUPPORTS V3 + LEGACY V1/V2)
 // ============================================================================
 
 export function exportFullJSON() {
   const state = getState();
   const jsonText = JSON.stringify(state, null, 2);
-  const filename = `butce-terea-yedek-${getLocalDateStr()}.json`;
+  const filename = `butce-yedek-${getLocalDateStr()}.json`;
   triggerFileDownload(jsonText, filename, 'application/json;charset=utf-8;');
   return {
     ok: true,
@@ -261,14 +194,14 @@ export function importBackupJSON(fileText) {
 
   const looksLikeV3 = Number(parsed.version) >= 3
     || Array.isArray(parsed.transactions)
-    || Boolean(parsed.terea && typeof parsed.terea === 'object');
+    || Boolean(parsed.plan && typeof parsed.plan === 'object');
   const looksLikeLegacy = Array.isArray(parsed.logs)
     || Boolean(parsed.settings && typeof parsed.settings === 'object');
 
   if (!looksLikeV3 && !looksLikeLegacy) {
     return {
       ok: false,
-      error: 'Tanınmayan yedek dosyası. Bütçe/Terea v3 veya v1/v2 yedeği seçin.',
+      error: 'Tanınmayan yedek dosyası. Bu uygulamadan alınmış bir .json yedeği seçin.',
       summary: null,
     };
   }
@@ -279,10 +212,6 @@ export function importBackupJSON(fileText) {
 
   setState(migrated);
 
-  const tereaDays = Object.keys(migrated.terea?.dailyCounts || {}).length;
-  const totalTereaSticks = Object.values(migrated.terea?.dailyCounts || {})
-    .reduce((sum, n) => sum + (Number(n) || 0), 0);
-
   return {
     ok: true,
     summary: {
@@ -291,27 +220,19 @@ export function importBackupJSON(fileText) {
       categoriesCount: migrated.categories.length,
       recurringCount: migrated.recurring.length,
       savingsGoalsCount: migrated.savingsGoals.length,
-      tereaDays,
-      totalTereaSticks,
     },
   };
 }
 
 // ============================================================================
-// 4. PRINTABLE MONTHLY FINANCIAL & TEREA SUMMARY REPORT
+// 4. PRINTABLE MONTHLY FINANCIAL SUMMARY REPORT
 // ============================================================================
 
 export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthStr()) {
   const state = getState();
   const finance = getMonthFinanceSummary(ym, state);
-  const tereaMonth = getTereaMonthStats(ym, state);
-  const stickPrice = getTereaStickPrice(state);
-  const baselineDaily = Number(state.terea?.settings?.baselineDaily) || 25;
   const monthLabel = formatMonthLabel(finance.ym);
   const generatedAt = new Date().toLocaleString('tr-TR');
-
-  const baselineCostForTracked = tereaMonth.trackedDays * baselineDaily * stickPrice;
-  const tereaNetDelta = baselineCostForTracked - tereaMonth.totalBurned;
 
   const monthTransactions = (state.transactions || [])
     .filter((tx) => tx && typeof tx.dateStr === 'string' && tx.dateStr.startsWith(`${finance.ym}-`))
@@ -324,11 +245,10 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
         <td><span class="dot" style="background:${escapeHtml(cat.color)}"></span>${escapeHtml(cat.name)}</td>
         <td class="num">${escapeHtml(cat.count)}</td>
         <td class="num">%${escapeHtml(cat.pct)}</td>
-        <td class="num">${cat.limit > 0 ? escapeHtml(formatMoneyTL(cat.limit)) : '—'}</td>
         <td class="num bold">${escapeHtml(formatMoneyTL(cat.total))}</td>
       </tr>
     `).join('')
-    : `<tr><td colspan="5" class="empty">Bu ay için kategori harcaması bulunmuyor.</td></tr>`;
+    : `<tr><td colspan="4" class="empty">Bu ay için kategori harcaması bulunmuyor.</td></tr>`;
 
   const goalsRowsHtml = (state.savingsGoals || []).length > 0
     ? state.savingsGoals.map((g) => {
@@ -364,7 +284,7 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>Aylık Bütçe &amp; Terea Raporu - ${escapeHtml(monthLabel)}</title>
+  <title>Aylık Bütçe Raporu - ${escapeHtml(monthLabel)}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -387,7 +307,7 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
     .header .meta { font-size: 12px; color: #475569; text-align: right; }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 12px;
       margin-bottom: 20px;
     }
@@ -449,18 +369,6 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
     }
     .pill-good { background: #d1fae5; color: #065f46; }
     .pill-bad { background: #fee2e2; color: #991b1b; }
-    .terea-box {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      border: 1px solid #fecdd3;
-      background: #fff1f2;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 16px;
-    }
-    .terea-box .label { font-size: 11px; color: #9f1239; font-weight: 600; }
-    .terea-box .val { font-size: 15px; font-weight: 700; color: #881337; margin-top: 3px; }
     @media print {
       body { padding: 12px; }
       .no-print { display: none; }
@@ -470,7 +378,7 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
 <body>
   <div class="header">
     <div>
-      <h1>BÜTÇE &amp; TEREA KONTROL RAPORU</h1>
+      <h1>AYLIK BÜTÇE RAPORU</h1>
       <div style="font-size:13px;color:#475569;margin-top:2px;">Dönem: <strong>${escapeHtml(monthLabel)}</strong> (${escapeHtml(finance.ym)})</div>
     </div>
     <div class="meta">
@@ -488,37 +396,12 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
     <div class="kpi">
       <div class="label">Toplam Gider</div>
       <div class="val bad">${escapeHtml(formatMoneyTL(finance.totalExpense))}</div>
-      <div class="sub">İşlemler: ${escapeHtml(formatMoneyTL(finance.expenseTransactionsTotal))} + Terea: ${escapeHtml(formatMoneyTL(finance.tereaExpense))}</div>
+      <div class="sub">${finance.planTotal > 0 ? `Plan: ${escapeHtml(formatMoneyTL(finance.planTotal))} (%${finance.planPct})` : 'Plan tanımlı değil'}</div>
     </div>
     <div class="kpi">
       <div class="label">Net Bakiye</div>
       <div class="val ${finance.netBalance >= 0 ? 'good' : 'bad'}">${escapeHtml(formatMoneyTL(finance.netBalance))}</div>
-      <div class="sub">Tasarruf Oranı: %${escapeHtml(finance.savingsRate)}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Günlük Güvenli Limit</div>
-      <div class="val">${escapeHtml(formatMoneyTL(finance.dailySafeSpend))}</div>
-      <div class="sub">${finance.overallBudgetLimit > 0 ? `Hedef: ${escapeHtml(formatMoneyTL(finance.overallBudgetLimit))} (%${finance.overallBudgetPct})` : 'Genel hedef tanımlı değil'}</div>
-    </div>
-  </div>
-
-  <h2>Terea Silver Özeti</h2>
-  <div class="terea-box">
-    <div>
-      <div class="label">Toplam Tüketim</div>
-      <div class="val">${escapeHtml(tereaMonth.totalSticks)} dal (${escapeHtml(tereaMonth.packsUsed)} pkt)</div>
-    </div>
-    <div>
-      <div class="label">Günlük Ortalama</div>
-      <div class="val">${escapeHtml(tereaMonth.avgDaily.toFixed(1))} dal / gün (${escapeHtml(tereaMonth.trackedDays)} gün)</div>
-    </div>
-    <div>
-      <div class="label">Yakılan Tutar</div>
-      <div class="val">${escapeHtml(formatMoneyTL(tereaMonth.totalBurned))}</div>
-    </div>
-    <div>
-      <div class="label">Eski Alışkanlığa Göre (${baselineDaily} dal)</div>
-      <div class="val ${tereaNetDelta >= 0 ? 'good' : 'bad'}">${tereaNetDelta >= 0 ? '+' : ''}${escapeHtml(formatMoneyTL(tereaNetDelta))}</div>
+      <div class="sub">Gelirin %${escapeHtml(finance.savingsRate)}'i kaldı</div>
     </div>
   </div>
 
@@ -527,9 +410,8 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
     <thead>
       <tr>
         <th>Kategori</th>
-        <th class="num">Adet / Dal</th>
+        <th class="num">Adet</th>
         <th class="num">Pay</th>
-        <th class="num">Limit</th>
         <th class="num">Toplam</th>
       </tr>
     </thead>
@@ -584,7 +466,7 @@ export function openPrintableReport(ym = getSelectedMonth() || getCurrentMonthSt
   }
 
   // Fallback if popup is blocked by browser
-  const filename = `butce-terea-rapor-${finance.ym}.html`;
+  const filename = `butce-rapor-${finance.ym}.html`;
   triggerFileDownload(reportHtml, filename, 'text/html;charset=utf-8;');
   return { ok: true, mode: 'download_fallback', filename, ym: finance.ym };
 }

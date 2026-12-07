@@ -1,7 +1,7 @@
 {
-  "name": "Bütçe & Terea — Kişisel Finans",
-  "short_name": "Bütçe & Terea",
-  "description": "Kişisel finans, harcama takibi, tasarruf hedefleri ve Terea tüketim kontrolü uygulaması.",
+  "name": "Bütçe — Kişisel Finans",
+  "short_name": "Bütçe",
+  "description": "Kişisel finans: harcama takibi, aylık bütçe ve birikim hedefleri.",
   "lang": "tr",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,6 +1,6 @@
 /**
  * js/app.js
- * Bütçe & Terea Ana Uygulama Kontrolcüsü, Hash Yönlendirici & Reaktif Durum Köprüsü
+ * Bütçe Ana Uygulama Kontrolcüsü, Hash Yönlendirici & Reaktif Durum Köprüsü
  */
 
 import { initStorageAndSync, subscribeSyncStatus, getSyncInfo } from './storage.js';
@@ -17,57 +17,52 @@ import { renderOverview } from './views/overview.js';
 import { renderPlan } from './views/plan.js';
 import { renderTransactions, openTransactionModal } from './views/transactions.js';
 import { renderGoals } from './views/goals.js';
-import { renderTerea } from './views/terea.js';
 import { renderSettings, updateSettingsSyncIndicator } from './views/settings.js';
 
 const ROUTE_META = {
-  plan: {
-    title: 'Bütçe Planı',
-    subtitle: 'İhtiyaç / istek / birikim, haftalık limitler ve senaryolar',
-    renderer: renderPlan,
-  },
   overview: {
-    title: 'Finans Özeti',
-    subtitle: 'Gelir, gider ve nakit akışın',
+    title: 'Özet',
+    subtitle: 'Bu ay ne kadar geldi, ne kadar gitti',
     renderer: renderOverview,
   },
   transactions: {
-    title: 'Harcamalar & Gelirler',
-    subtitle: 'Kategorize edilmiş işlemler ve sabit giderler',
+    title: 'İşlemler',
+    subtitle: 'Gelir, gider ve düzenli ödemeler',
     renderer: renderTransactions,
   },
+  plan: {
+    title: 'Bütçe',
+    subtitle: 'Aylık gelir ve harcama planı',
+    renderer: renderPlan,
+  },
   goals: {
-    title: 'Harcama & Birikim Hedefleri',
-    subtitle: 'Aylık bütçe limitleri ve tasarruf planı',
+    title: 'Hedefler',
+    subtitle: 'Birikim hedefleri',
     renderer: renderGoals,
   },
-  terea: {
-    title: 'Terea Takip',
-    subtitle: 'Hızlı sayaç, günlük kota ve kâr-zarar analizi',
-    renderer: renderTerea,
-  },
   settings: {
-    title: 'Ayarlar & Senkronizasyon',
-    subtitle: 'Sabit gelir, anahtarlı kasa, bulut sync ve dışa aktarım',
+    title: 'Ayarlar',
+    subtitle: 'Kategoriler, yedek ve aktarım',
     renderer: renderSettings,
   },
 };
 
-const ROUTE_ORDER = ['plan', 'overview', 'transactions', 'goals', 'terea', 'settings'];
+const ROUTE_ORDER = ['overview', 'transactions', 'plan', 'goals', 'settings'];
+const DEFAULT_ROUTE = 'overview';
 
-let currentRoute = 'plan';
+let currentRoute = DEFAULT_ROUTE;
 let currentParams = {};
 let renderQueued = false;
 
 function parseRouteFromHash() {
   const rawHash = (window.location.hash || '').replace(/^#/, '').trim();
   if (!rawHash) {
-    return { route: 'plan', params: {} };
+    return { route: DEFAULT_ROUTE, params: {} };
   }
 
   const [routePart, queryPart] = rawHash.split('?');
   const cleanRoute = routePart.replace(/^\/+/, '');
-  const route = Object.prototype.hasOwnProperty.call(ROUTE_META, cleanRoute) ? cleanRoute : 'plan';
+  const route = Object.prototype.hasOwnProperty.call(ROUTE_META, cleanRoute) ? cleanRoute : DEFAULT_ROUTE;
   const params = {};
 
   if (queryPart) {
@@ -106,7 +101,7 @@ function applyTheme(theme) {
 }
 
 function updateTopbarMeta() {
-  const meta = ROUTE_META[currentRoute] || ROUTE_META.plan;
+  const meta = ROUTE_META[currentRoute] || ROUTE_META[DEFAULT_ROUTE];
   const titleEl = document.getElementById('pageTitle');
   const subtitleEl = document.getElementById('pageSubtitle');
   const monthLabelEl = document.getElementById('monthLabel');
@@ -207,7 +202,7 @@ function renderActiveView({ resetRoot = false } = {}) {
   const viewRoot = document.getElementById('viewRoot');
   if (!viewRoot) return;
 
-  const meta = ROUTE_META[currentRoute] || ROUTE_META.plan;
+  const meta = ROUTE_META[currentRoute] || ROUTE_META[DEFAULT_ROUTE];
   if (resetRoot) {
     hideChartTooltipIfVisible();
     viewRoot.innerHTML = '';
@@ -227,7 +222,7 @@ function scheduleViewRender() {
 }
 
 export function navigate(route, params = {}) {
-  const safeRoute = Object.prototype.hasOwnProperty.call(ROUTE_META, route) ? route : 'plan';
+  const safeRoute = Object.prototype.hasOwnProperty.call(ROUTE_META, route) ? route : DEFAULT_ROUTE;
   const nextParams = params && typeof params === 'object' ? { ...params } : {};
   const routeChanged = safeRoute !== currentRoute;
 
@@ -331,7 +326,7 @@ function bindGlobalControls() {
       return;
     }
 
-    if (evt.key >= '1' && evt.key <= '6') {
+    if (evt.key >= '1' && evt.key <= String(ROUTE_ORDER.length)) {
       const idx = Number(evt.key) - 1;
       const route = ROUTE_ORDER[idx];
       if (route) {
