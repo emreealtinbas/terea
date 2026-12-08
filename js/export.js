@@ -207,7 +207,7 @@ export function importBackupJSON(fileText) {
   }
 
   const sourceVersion = looksLikeV3 && Number(parsed.version) >= 3 ? 'v3' : 'legacy_v1_v2';
-  const migrated = normalizeAndMigrateState(parsed);
+  const migrated = normalizeAndMigrateState(parsed, { keepFigures: true });
   migrated.updatedAt = Date.now();
 
   setState(migrated);

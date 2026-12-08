@@ -282,7 +282,7 @@ export function normalizePlan(raw) {
   return { items };
 }
 
-export function normalizeAndMigrateState(raw) {
+export function normalizeAndMigrateState(raw, { keepFigures = false } = {}) {
   const def = createDefaultState();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return def;
@@ -291,9 +291,10 @@ export function normalizeAndMigrateState(raw) {
   // Profile
   const rawProfile = raw.profile && typeof raw.profile === 'object' ? raw.profile : {};
   // v6: eski sürümlerin hazır doldurduğu gelir ve plan kalemleri bir kez temizlenir.
-  const isPreV6 = Number(raw.version || 0) < 6;
+  // Elle geri yüklenen yedekte (keepFigures) silinmez: o rakamlar kullanıcının kendi dosyasındadır.
+  const isPreV6 = !keepFigures && Number(raw.version || 0) < 6;
   const profile = {
-    monthlyFixedIncome: isPreV6 ? 0 : toNonNegativeNumber(rawProfile.monthlyFixedIncome, 0),
+    monthlyFixedIncome: isPreV6 ? 0 : toNonNegativeNumber(rawProfile.monthlyFixedIncome || (keepFigures && raw.plan?.income), 0),
     incomePayday: toClampedInt(rawProfile.incomePayday, 1, 31, 1),
     currency: typeof rawProfile.currency === 'string' && rawProfile.currency.trim()
       ? rawProfile.currency.trim().toUpperCase()
