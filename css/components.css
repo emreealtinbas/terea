@@ -1190,3 +1190,11 @@
 .settings-advanced:not([open]) > summary #settingsCloudPill {
   display: none;
 }
+
+/* Telefonda tek başına duran butonlar ortalanır */
+@media (max-width: 600px) {
+  .view-root .banner-cta { width: 100%; display: flex; justify-content: center; }
+  .view-root .row-between.wrap > .btn { margin-inline: auto; }
+  .view-root .row-between.wrap > .row-gap,
+  .view-root .row-gap.wrap:has(> .btn) { width: 100%; justify-content: center; }
+}
